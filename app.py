@@ -3,7 +3,7 @@ import argparse, asyncio, json, math, re, subprocess, sys, time, webbrowser, os
 from urllib.parse import urlparse, parse_qs
 from collections import deque
 from pathlib import Path
-from aiohttp import web, WSMsgType
+from aiohttp import web, WSMsgType, ClientSession, ClientTimeout
 import offline, kindle
 try:
     import winsound
@@ -21,6 +21,14 @@ MUTE = HERE / "sound_off"           # left by older versions when the sound was 
 START = HERE / "station.json"        # where you are, if the radio does not report a position
 PORT = 8765
 ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
+
+
+def build():
+    """Changes whenever the app's files are updated."""
+    return max(int((HERE / f).stat().st_mtime) for f in ("app.py", "kindle.py", "offline.py", "static/index.html"))
+
+
+BUILD = build()
 
 
 class Hub:
@@ -45,6 +53,7 @@ class Hub:
             pass
         self.last_ping = {}
         self.kindle = None
+        self.quitting = False
         self.blocked = []                   # [{"name": ..., "key": public key or ""}]
         try:
             self.blocked = [{"name": str(b["name"]), "key": str(b["key"])} for b in json.loads(BLOCKED.read_text(encoding="utf-8"))]
@@ -75,7 +84,7 @@ class Hub:
                 self.sockets.discard(ws)
 
     def snapshot(self):
-        return {"status": self.status, "me": self.me, "nodes": list(self.nodes.values()),
+        return {"build": BUILD, "status": self.status, "me": self.me, "nodes": list(self.nodes.values()),
                 "channels": self.channels, "messages": self.visible()[-300:], "blocked": self.blocked,
                 "sound": self.sound if winsound else None,
                 "kindle": self.kindle and {**self.kindle, "ip": kindle.lan_address()}}
@@ -521,7 +530,7 @@ def distance(a, b):
 async def quit_when_closed(hub, grace=20):
     """Return once the window has been shut for a while, so the radio is freed for the phone."""
     seen, empty = False, 0
-    while empty < grace:
+    while empty < grace and not hub.quitting:
         await asyncio.sleep(1)
         if hub.sockets:
             seen, empty = True, 0
@@ -536,6 +545,8 @@ def make_app(hub):
     async def socket(request):
         if request.headers.get("Origin") not in ORIGINS:   # stop other web pages driving the radio
             raise web.HTTPForbidden()
+        if hub.quitting:
+            raise web.HTTPServiceUnavailable()
         ws = web.WebSocketResponse(heartbeat=30)
         await ws.prepare(request)
         hub.sockets.add(ws)
@@ -572,13 +583,35 @@ def make_app(hub):
             hours = 0
         return web.json_response(hub.replay(hours))
 
+    async def handover(request):
+        """A newly opened copy asks us to make way. Only agree if the app has been updated since we started."""
+        if request.headers.get("X-MeshReplay") != "handover":     # other web pages cannot send this header
+            raise web.HTTPForbidden()
+        if build() == BUILD:
+            return web.Response(status=409)
+        hub.quitting = True
+        for ws in list(hub.sockets):
+            asyncio.create_task(ws.close())
+        return web.Response(text="ok")
+
     app = web.Application()
+    app.router.add_post("/handover", handover)
     app.router.add_get("/log", log)
     app.router.add_get("/", index)
     app.router.add_get("/ws", socket)
     app.router.add_static("/static", HERE / "static")
     offline.add_routes(app)
     return app
+
+
+async def replace_old_copy():
+    """True if an out-of-date copy was running and has agreed to close."""
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=5)) as s:
+            async with s.post(f"http://127.0.0.1:{PORT}/handover", headers={"X-MeshReplay": "handover"}) as r:
+                return r.status == 200
+    except Exception:
+        return False
 
 
 def open_window():
@@ -611,11 +644,18 @@ async def main():
         await load(hub)
     runner = web.AppRunner(make_app(hub))
     await runner.setup()
-    try:
-        await web.TCPSite(runner, "127.0.0.1", PORT).start()
-    except OSError:
-        print("MeshReplay is already running.")
-        open_window()
+    for attempt in range(40):
+        try:
+            await web.TCPSite(runner, "127.0.0.1", PORT).start()
+            break
+        except OSError:
+            if attempt == 0 and not await replace_old_copy():
+                print("MeshReplay is already running.")
+                open_window()
+                return
+            await asyncio.sleep(0.5)
+    else:
+        print("The old copy did not close. Restart the PC and try again.")
         return
     reader = await kindle.start(hub)
     if not args.no_window:

@@ -167,7 +167,7 @@ aside.card,#menu.card{overflow-x:hidden}aside.card{overflow:hidden}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const esc=s=>el('i',null,s).innerHTML;
-let blocked=[];const banned=n=>blocked.some(b=>b.key&&b.key==n.key);
+let build=null,blocked=[];const banned=n=>blocked.some(b=>b.key&&b.key==n.key);
 let me={},nodes={},channels={},msgs=[],chat='ch:0',picked=null,chose=false,ws,centred=false;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const has=n=>n&&(n.lat||n.lon);
@@ -366,7 +366,7 @@ function showRoute(m,fit){clearRoute();const box=$('#route');box.replaceChildren
 function status(t){const s=$('#status');s.lastChild.textContent=t;s.className=/^(Connected|Demo)/.test(t)?'ok':''}
 function error(t){const e=$('#err');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
 const on={
-  all(d){const k=d.kindle,kb=$('#kindle');kb.hidden=!k;if(k)kb.replaceChildren(el('span','label','Kindle page'),el('b',null,k.ip?'http://'+k.ip+':'+k.port:'Connect this PC to your network'),el('small',null,'PIN '+k.pin));
+  all(d){if(build&&d.build!=build)return location.reload();build=d.build;const k=d.kindle,kb=$('#kindle');kb.hidden=!k;if(k)kb.replaceChildren(el('span','label','Kindle page'),el('b',null,k.ip?'http://'+k.ip+':'+k.port:'Connect this PC to your network'),el('small',null,'PIN '+k.pin));
     viaPC=d.sound!=null;if(viaPC){sound=d.sound;drawBell()}blocked=d.blocked||[];me=d.me;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
     status(d.status);drawMe();if(!has(me)&&!asked){asked=true;showStation(true)}drawChats();drawList(true);drawPeople();if(inbox)drawInbox();if(lapse)load(false)},
   status, error,
