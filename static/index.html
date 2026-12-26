@@ -1,0 +1,485 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>MeshReplay</title><link rel="icon" type="image/png" sizes="256x256" href="/static/logo.png?v=3">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/static/maplibre-gl.css"><script src="/static/maplibre-gl.js"></script><script src="/static/maplibre-contour.js"></script>
+<style>
+:root{--ink:#0c0b0a;--glass:rgba(21,20,18,.94);--hair:rgba(176,112,88,.24);--ivory:#ece7dd;--mute:#98938a;--gold:#b07058;--yel:#c9a45c;--copper:#a8a296;
+ --din:"Bahnschrift","DIN Alternate","Segoe UI",sans-serif}
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:var(--ink);color:var(--ivory);height:100vh;overflow:hidden}
+#map{position:fixed;inset:0;background:radial-gradient(circle at 65% 45%,#12110f,#0c0b0a 70%)}
+.veil{position:fixed;inset:0;z-index:450;pointer-events:none;background:radial-gradient(ellipse at 62% 45%,transparent 65%,rgba(12,11,10,.25) 100%)}
+.card{position:fixed;z-index:500;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--hair);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.label,h1,#tabs button,.time,#readout,#km,.leg,.ring{font-family:var(--din)}
+.label{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
+aside{left:18px;top:18px;bottom:18px;width:360px;display:flex;flex-direction:column;border-radius:4px}
+header{display:flex;gap:14px;align-items:center;padding:20px 22px 16px}
+header svg{width:44px;height:44px;flex:none;stroke:var(--gold);fill:none;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:20px;font-weight:300;letter-spacing:.42em}
+#status{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mute)}
+#status i{width:5px;height:5px;border-radius:50%;background:var(--copper);flex:none}
+#status.ok i{background:var(--gold);box-shadow:0 0 0 3px rgba(176,112,88,.16),0 0 10px var(--gold)}
+#tabs{display:flex;gap:20px;overflow-x:auto;padding:0 22px;border-bottom:1px solid var(--hair);scrollbar-width:none}
+#tabs button{background:none;border:0;border-bottom:1px solid transparent;color:var(--mute);padding:8px 0 10px;cursor:pointer;white-space:nowrap;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+#tabs button.on{color:var(--gold);border-color:var(--gold)}
+#list{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hair) transparent}
+.msg{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 22px;border-bottom:1px solid rgba(255,255,255,.045);cursor:pointer;border-left:2px solid transparent;overflow-wrap:anywhere}
+.msg:hover{background:rgba(176,112,88,.04)}
+.msg.on{border-left-color:var(--gold);background:linear-gradient(90deg,rgba(176,112,88,.11),transparent)}
+.time{font-size:12px;color:var(--mute);padding-top:2px}
+.who{font-size:12px;color:var(--gold)}
+.mine .who{color:var(--ivory);opacity:.6}
+.body{font-size:15px;font-weight:300}
+.meta{font-size:11px;color:var(--mute);margin-top:2px}
+.empty{color:var(--mute);text-align:center;padding:60px 30px;font-weight:300}
+form{display:flex;align-items:center;gap:12px;padding:14px 18px 16px 22px;border-top:1px solid var(--hair)}
+#text{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ivory);font:300 15px "Segoe UI",sans-serif}
+#count{font:11px var(--din);color:var(--mute)}
+form button{width:38px;height:38px;border-radius:50%;border:1px solid var(--gold);background:none;color:var(--gold);font-size:17px;cursor:pointer}
+form button:hover{background:var(--gold);color:var(--ink)}
+#readout{right:18px;top:18px;display:flex;border-radius:4px}
+#readout div{padding:10px 18px;border-left:1px solid var(--hair)}
+#readout div:first-child{border:0}
+#readout b{display:block;font-weight:300;font-size:19px}
+#route{left:396px;right:18px;bottom:18px;display:none;border-radius:4px;padding:16px 22px;max-height:45vh;overflow:auto}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+#km{font-size:38px;font-weight:300;line-height:1;color:var(--gold);white-space:nowrap}
+#km small{font-size:12px;letter-spacing:.2em;color:var(--mute);margin-left:6px}
+.track{display:flex;overflow-x:auto;padding:16px 0 2px}
+.stop{position:relative;flex:1 0 108px;padding-top:18px;font-size:12px;line-height:1.35}
+.stop:last-child{flex:0 0 90px}
+.stop:before{content:"";position:absolute;left:0;top:2px;width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--gold);background:var(--ink);z-index:1;transition:.2s}
+.stop:after{content:"";position:absolute;left:9px;right:0;top:6px;height:1px;background:var(--hair)}
+.stop:last-child:after{display:none}
+.stop.lit:before{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.stop.lit:after{background:var(--gold)}
+.stop.un{color:var(--copper)}.stop.un:before{border-color:var(--copper)}
+.leg{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+#fx{position:fixed;inset:0;z-index:400;pointer-events:none}
+#tip{position:fixed;z-index:550;pointer-events:none;display:none;padding:6px 11px;font:12px var(--din);white-space:nowrap;border-radius:2px}
+.maplibregl-ctrl-top-right{top:86px;right:8px}
+.maplibregl-ctrl-group{background:var(--glass)!important;border:1px solid var(--hair);box-shadow:none!important}
+.maplibregl-ctrl-group button+button{border-color:var(--hair)!important}
+.maplibregl-ctrl-icon{filter:invert(.8) sepia(.6)}
+.maplibregl-ctrl-attrib{background:rgba(12,11,10,.6)!important;font-size:10px}
+.maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a{color:#948f86!important}
+.msg{animation:in .35s ease-out backwards}
+@keyframes in{from{opacity:0;transform:translateX(-8px)}}
+#route{animation:up .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+#err{position:fixed;z-index:600;top:18px;left:50%;transform:translateX(-50%);background:var(--copper);color:#0f0e0d;padding:8px 16px;border-radius:3px;display:none}
+@media(prefers-reduced-motion:reduce){.msg,#route{animation:none}}
+h1,#km,header svg{color:var(--yel)}header svg{stroke:var(--yel);filter:drop-shadow(0 0 6px rgba(201,164,92,.7))}
+h1{text-shadow:0 0 18px rgba(201,164,92,.55)}#km{text-shadow:0 0 22px rgba(201,164,92,.6)}
+#tabs button.on{color:var(--yel);border-color:var(--yel);text-shadow:0 0 10px rgba(201,164,92,.6)}
+.msg.on{border-left-color:var(--yel)}.stop.lit:before{background:var(--yel);border-color:var(--yel);box-shadow:0 0 14px var(--yel)}
+#status.ok i{background:var(--yel);box-shadow:0 0 0 3px rgba(201,164,92,.18),0 0 12px var(--yel)}
+.card{box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 20px rgba(176,112,88,.10)}
+form button{border-color:var(--yel);color:var(--yel)}form button:hover{background:var(--yel)}
+.maplibregl-ctrl-icon{filter:invert(.85)}
+#people{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hair) transparent}
+#people[hidden],#list[hidden],#form[hidden]{display:none}
+.tools{padding:14px 22px;display:grid;grid-template-columns:1fr auto;gap:8px;border-bottom:1px solid var(--hair)}
+.tools input{min-width:0;background:none;border:1px solid var(--hair);border-radius:3px;color:var(--ivory);padding:8px 10px;outline:0;font:13px "Segoe UI",sans-serif}
+.tools input:focus{border-color:var(--yel)}
+.btn{background:none;border:1px solid var(--hair);border-radius:3px;color:var(--yel);padding:7px 14px;cursor:pointer;font:11px var(--din);letter-spacing:.16em;text-transform:uppercase}
+.btn:hover{border-color:var(--yel)}
+.tools .wide{grid-column:1/-1}
+#people h3{font:10px var(--din);letter-spacing:.28em;text-transform:uppercase;color:var(--mute);padding:16px 22px 6px}
+.person{display:flex;align-items:center;gap:10px;padding:10px 22px;border-bottom:1px solid rgba(255,255,255,.045);overflow-wrap:anywhere}
+.person.open{cursor:pointer}.person.open:hover{background:rgba(176,112,88,.08)}
+.person span{flex:1;min-width:0}.person .btn{flex:none}.person .del{color:var(--mute)}.person .del.sure{color:var(--gold);border-color:var(--gold)}.person small{display:block;color:var(--mute);font-size:11px}
+#tabs button.add{color:var(--gold)}
+#tabs button.tl{color:var(--yel)}#tabs{flex-wrap:wrap}
+#play{left:396px;right:18px;bottom:18px;display:none;border-radius:4px;padding:16px 22px}
+#play.open{display:block}
+#play .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#play input[type=range]{width:100%;accent-color:#c9a45c;margin:12px 0 4px}
+#play .btn.on{border-color:var(--yel);background:rgba(201,164,92,.12)}
+#clock{flex:1;text-align:right;color:var(--yel);font:22px var(--din);letter-spacing:.06em}
+#now{font-size:12px;color:var(--mute);min-height:17px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#busy{font-size:12px;margin-top:8px;color:var(--ivory)}
+h1,#km,#tabs button.on,#tabs button.tl{text-shadow:none!important}
+header svg{filter:none!important}.card{box-shadow:0 18px 44px rgba(0,0,0,.45)!important}
+.stop:before,.stop.lit:before,#status.ok i{box-shadow:none!important}
+#tabs button{letter-spacing:.08em!important}#tabs{gap:12px!important;padding:0 16px!important}#tabs button{font-size:11px!important}
+#logo{width:64px;height:64px;flex:none;}
+#inbox{flex:1;overflow-y:auto}#inbox[hidden]{display:none}
+#inbox h3{font:10px var(--din);letter-spacing:.28em;text-transform:uppercase;color:var(--mute);padding:16px 22px 6px}
+.back{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hair);color:var(--yel);padding:10px 22px;cursor:pointer;font:12px var(--din);letter-spacing:.12em;text-transform:uppercase}
+.msg{user-select:none;-webkit-user-select:none}
+#menu{position:fixed;z-index:900;display:none;width:260px;max-height:70vh;overflow:auto;border-radius:6px;padding:6px 0}
+#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ivory);padding:10px 18px;cursor:pointer;font:14px "Segoe UI",sans-serif}
+#menu button:hover{background:rgba(201,164,92,.14)}#menu button:disabled{color:var(--mute);cursor:default;background:none}
+#menu dl{padding:8px 18px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}#menu dt{color:var(--mute);font:10px var(--din);letter-spacing:.2em;text-transform:uppercase;margin-top:8px}
+header h1{letter-spacing:.2em!important}header{gap:12px!important}header>div{min-width:0}#bell{margin-left:auto;flex:none;width:34px;height:34px;padding:0;display:grid;place-items:center;background:none;border:1px solid var(--hair);border-radius:3px;cursor:pointer}
+#bell:hover,#bell:focus-visible{border-color:var(--yel);outline:none}
+#bell svg{width:19px;height:19px;stroke:var(--mute);stroke-width:1.5}
+#bell.on svg{stroke:var(--yel)}#bell.on .off{display:none}
+/* ---- frosted glass ---- */
+:root{--glass:linear-gradient(150deg,rgba(92,86,74,.34),rgba(38,35,30,.46) 45%,rgba(30,28,24,.42));--mute:#d3cdc1;--gold:#eeb096;--yel:#ecca84;--hair:rgba(255,240,220,.15)}
+.card,.maplibregl-ctrl-group{background:var(--glass)!important;backdrop-filter:blur(8px) saturate(145%) brightness(1.05)!important;border:1px solid rgba(255,244,228,.20)!important;border-radius:16px!important;
+ box-shadow:0 20px 50px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,248,236,.28),inset 0 0 26px rgba(255,244,228,.05)!important}
+.card{text-shadow:0 1px 2px rgba(0,0,0,.55)}
+aside.card,#menu.card{overflow-x:hidden}aside.card{overflow:hidden}
+#tip.card,.maplibregl-ctrl-group{border-radius:9px!important}
+.card .btn,#bell{background:rgba(255,244,228,.06);border-radius:8px}
+.card .btn:hover,#bell:hover{background:rgba(255,244,228,.13)}
+.msg:hover{background:rgba(255,244,228,.06)}.card input::placeholder{color:var(--mute);opacity:.85}
+#kindle{padding:10px 12px;border:1px solid var(--hair);border-radius:8px}#kindle[hidden]{display:none}#kindle b{display:block;font-weight:400;color:var(--yel);user-select:text}#kindle small{color:var(--mute);font-size:13px;user-select:text}
+#station{left:50%;margin-left:180px;transform:translateX(-50%);bottom:40px;width:min(420px,calc(100vw - 40px));padding:18px 20px;z-index:700}#station[hidden],#aim[hidden]{display:none}
+#station label,#station p{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}#station .line{display:flex;gap:8px}#station input{flex:1;min-width:0;background:none;border:1px solid var(--hair);border-radius:8px;color:var(--ivory);padding:8px 10px;font:14px "Segoe UI",sans-serif;outline:0}#station input:focus{border-color:var(--yel)}
+#aim{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #ffd65c;border-radius:50%;box-shadow:0 0 0 2px rgba(5,5,4,.8),inset 0 0 0 2px rgba(5,5,4,.6);z-index:460;pointer-events:none}
+#aim:after{content:'';position:absolute;left:12px;top:12px;width:6px;height:6px;border-radius:50%;background:#ffd65c}@media(max-width:900px){#station{margin-left:0}}
+#mgrs{min-width:172px;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--yel)}
+</style>
+</head><body>
+<div id="map"></div><div class="veil"></div><canvas id="fx"></canvas><div id="tip" class="card"></div>
+<aside class="card">
+ <header>
+  <img id="logo" src="/static/logo.png" alt="">
+  <div><h1>MESHREPLAY</h1><div id="status"><i></i><span>Starting</span></div></div>
+  <button id="bell" type="button" aria-label="Message sound"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/><path class="off" d="M4 3.5l16 17"/></svg></button>
+ </header>
+ <nav id="tabs"></nav>
+ <div id="list"></div>
+ <div id="inbox" hidden></div>
+ <div id="people" hidden><div class="tools"><input id="link" placeholder="Paste a contact link or public key" autocomplete="off"><button class="btn" id="addlink">Add</button><button class="btn wide" id="advert">Announce me to the mesh</button><button class="btn wide" id="setup">Set my name and location</button><div id="kindle" class="wide" hidden></div></div><div id="names"></div></div>
+ <form id="form"><input id="text" maxlength="130" placeholder="Transmit a message" autocomplete="off"><span id="count">130</span><button title="Send">&#8593;</button></form>
+</aside>
+<div id="readout" class="card"></div>
+<div id="route" class="card"></div>
+<div id="menu" class="card"></div>
+<div id="play" class="card">
+ <div class="row"><button class="btn" id="go">Play</button><button class="btn" id="speed">1x</button>
+  <button class="btn range" data-h="1">Hour</button><button class="btn range on" data-h="24">Day</button><button class="btn range" data-h="168">Week</button><button class="btn range" data-h="720">Month</button>
+  <div id="clock">--</div></div>
+ <input type="range" id="seek" min="0" max="1000" value="0">
+ <div id="now"></div><div id="busy"></div>
+</div>
+<div id="station" class="card" hidden>
+ <div class="label">Set up your station</div>
+ <label for="myname">Name on the mesh</label><div class="line"><input id="myname" maxlength="31" autocomplete="off" placeholder="Connect your radio to name it"><button class="btn" id="savename">Save</button></div>
+ <p id="spot"></p><div class="line"><button class="btn" id="savespot">Use this spot</button><button class="btn" id="closestation">Close</button></div>
+</div><div id="aim" hidden></div>
+<div id="err"></div>
+<script>
+const $=s=>document.querySelector(s);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const esc=s=>el('i',null,s).innerHTML;
+let me={},nodes={},channels={},msgs=[],chat='ch:0',picked=null,chose=false,ws,centred=false;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const has=n=>n&&(n.lat||n.lon);
+const home=()=>has(me)?me:null;
+const km=(a,b)=>new maplibregl.LngLat(a[1],a[0]).distanceTo(new maplibregl.LngLat(b[1],b[0]))/1000;
+const short=d=>d<10?d.toFixed(1):Math.round(d);
+const OMT={source:'omt',type:'line'};
+let CONTOURS=null;
+try{const dem=new mlcontour.DemSource({url:location.origin+'/tiles/terrain/{z}/{x}/{y}',encoding:'terrarium',maxzoom:12,worker:true,cacheSize:120,timeoutMs:25000});dem.setupMaplibre(maplibregl);
+  CONTOURS=dem.contourProtocolUrl({thresholds:{8:[100,500],10:[50,250],12:[20,100],13:[10,50]},contourLayer:'contours',elevationKey:'ele',levelKey:'level'})}catch(e){console.warn('No contour lines:',e)}
+const map=new maplibregl.Map({container:'map',center:[0,35],zoom:1.8,pitch:0,bearing:0,maxPitch:75,attributionControl:{compact:false},
+ style:{version:8,glyphs:location.origin+'/tiles/font/{fontstack}/{range}',
+  sources:{omt:{type:'vector',tiles:[location.origin+'/tiles/vector/{z}/{x}/{y}'],maxzoom:14,attribution:'OpenFreeMap &copy; OpenMapTiles &copy; OpenStreetMap'},
+   dem:{type:'raster-dem',tiles:[location.origin+'/tiles/terrain/{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,maxzoom:12,attribution:'Terrain: Mapzen / AWS'},
+   shade:{type:'raster-dem',tiles:[location.origin+'/tiles/terrain/{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,maxzoom:12},
+   grid:{type:'geojson',data:{type:'FeatureCollection',features:[]}},...(CONTOURS?{contours:{type:'vector',tiles:[CONTOURS],maxzoom:14}}:{})},
+  layers:[{id:'bg',type:'background',paint:{'background-color':'#0d0d0b'}},
+   {id:'grass',source:'omt','source-layer':'landcover',type:'fill',filter:['match',['get','class'],['grass','farmland','wetland'],true,false],paint:{'fill-color':'#10100e'}},
+   {id:'wood',source:'omt','source-layer':'landcover',type:'fill',filter:['==',['get','class'],'wood'],paint:{'fill-color':'#151710'}},
+   {id:'urban',source:'omt','source-layer':'landuse',type:'fill',filter:['match',['get','class'],['residential','commercial','industrial','retail'],true,false],paint:{'fill-color':'#24211b'}},
+   {id:'hill',type:'hillshade',source:'shade',paint:{'hillshade-shadow-color':'#000000','hillshade-highlight-color':'#5a564a','hillshade-accent-color':'#050504','hillshade-exaggeration':.45,'hillshade-illumination-direction':315}},
+   ...(CONTOURS?[{id:'contour',source:'contours','source-layer':'contours',type:'line',paint:{'line-color':'#a07a45','line-opacity':['match',['get','level'],1,.55,.26],'line-width':['match',['get','level'],1,1.1,.6]}}]:[]),
+   {id:'water',source:'omt','source-layer':'water',type:'fill',paint:{'fill-color':'#23221e','fill-outline-color':'#5c5a50'}},
+   {id:'river',...OMT,'source-layer':'waterway',paint:{'line-color':'#33322c','line-width':['interpolate',['linear'],['zoom'],8,.6,14,2.5]}},
+   {id:'build',source:'omt','source-layer':'building',type:'fill',minzoom:13,paint:{'fill-color':'#3a362c'}},
+   {id:'minor',...OMT,'source-layer':'transportation',minzoom:11,filter:['match',['get','class'],['minor','tertiary','service'],true,false],paint:{'line-color':'#312f28','line-opacity':.75,'line-width':['interpolate',['linear'],['zoom'],9.5,.3,14,2]}},
+   {id:'rail',...OMT,'source-layer':'transportation',minzoom:9,filter:['==',['get','class'],'rail'],paint:{'line-color':'#403d34','line-width':['interpolate',['linear'],['zoom'],9,.8,14,2]}},
+   {id:'sleepers',...OMT,'source-layer':'transportation',minzoom:10,filter:['==',['get','class'],'rail'],paint:{'line-color':'#403d34','line-dasharray':[.25,2.2],'line-width':['interpolate',['linear'],['zoom'],10,3,14,7]}},
+   {id:'case',...OMT,'source-layer':'transportation',filter:['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#000000','line-width':['interpolate',['linear'],['zoom'],7,1,10,2.2,14,6]}},
+   {id:'major',...OMT,'source-layer':'transportation',filter:['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':['match',['get','class'],['motorway','trunk'],'#65452c',['primary'],'#4b4230','#3a372e'],'line-width':['interpolate',['linear'],['zoom'],7,.5,10,1.1,14,3.6]}},
+   {id:'grid',source:'grid',type:'line',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#d8cfa8','line-opacity':['case',['get','major'],.36,.16],'line-width':['case',['get','major'],1.3,.8]}},
+   {id:'roadname',source:'omt','source-layer':'transportation_name',type:'symbol',minzoom:13.5,
+    layout:{'symbol-placement':'line','text-field':['coalesce',['get','name_en'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':11},paint:{'text-color':'#aba48c','text-halo-color':'#050504','text-halo-width':1.4}},
+   ...(CONTOURS?[{id:'height',source:'contours','source-layer':'contours',type:'symbol',minzoom:11.5,filter:['==',['get','level'],1],
+    layout:{'symbol-placement':'line','symbol-spacing':420,'text-field':['to-string',['get','ele']],'text-font':['Noto Sans Regular'],'text-size':10},paint:{'text-color':'#b98f55','text-halo-color':'#0d0d0b','text-halo-width':1.5}}]:[]),
+   {id:'gridno',source:'grid',type:'symbol',filter:['all',['==',['geometry-type'],'LineString'],['has','no']],
+    layout:{'symbol-placement':'line','symbol-spacing':380,'text-field':['get','no'],'text-font':['Noto Sans Bold'],'text-size':12,'text-rotation-alignment':'viewport','text-pitch-alignment':'viewport'},paint:{'text-color':'#cfc59c','text-opacity':.75,'text-halo-color':'#0d0d0b','text-halo-width':2}},
+   {id:'square',source:'grid',type:'symbol',maxzoom:9.5,filter:['==',['geometry-type'],'Point'],
+    layout:{'text-field':['get','no'],'text-font':['Noto Sans Bold'],'text-size':30,'text-letter-spacing':.2,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#f4ebc4','text-opacity':.28}},
+   {id:'watername',source:'omt','source-layer':'water_name',type:'symbol',
+    layout:{'text-field':['coalesce',['get','name_en'],['get','name']],'text-font':['Noto Sans Italic'],'text-size':11},paint:{'text-color':'#8f9488','text-halo-color':'#050504','text-halo-width':1.4}},
+   {id:'place',source:'omt','source-layer':'place',type:'symbol',filter:['step',['zoom'],['match',['get','class'],['city','town'],true,false],10.6,['match',['get','class'],['city','town','village'],true,false]],
+    layout:{'text-padding':6,'text-field':['coalesce',['get','name_en'],['get','name']],'text-font':['Noto Sans Bold'],'text-transform':'uppercase','text-letter-spacing':['match',['get','class'],'city',.22,'town',.14,.08],'text-size':['match',['get','class'],'city',16,'town',13,'village',10,9],'symbol-sort-key':['match',['get','class'],'city',0,'town',1,'village',2,3]},
+    paint:{'text-color':'#e2dac0','text-halo-color':'#050504','text-halo-width':1.7}}],
+  terrain:{source:'dem',exaggeration:1.4},
+  sky:{'sky-color':'#000000','horizon-color':'#1d1b16','fog-color':'#0d0d0b','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.5}}});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+let ready=false,route=null,orbit=false;
+// ---- military grid (MGRS / UTM on WGS84) ----
+const UTM={a:6378137,e:.00669437999014,k:.9996},rad=Math.PI/180;
+const zoneOf=lon=>Math.floor((lon+180)/6)+1;
+function toUTM(lat,lon,zone){const {a,e,k}=UTM,p=e/(1-e),f=lat*rad,s=Math.sin(f),c=Math.cos(f),t=Math.tan(f)**2,N=a/Math.sqrt(1-e*s*s),C=p*c*c,A=c*(lon-(zone*6-183))*rad;
+  const M=a*((1-e/4-3*e*e/64-5*e**3/256)*f-(3*e/8+3*e*e/32+45*e**3/1024)*Math.sin(2*f)+(15*e*e/256+45*e**3/1024)*Math.sin(4*f)-35*e**3/3072*Math.sin(6*f));
+  return [5e5+k*N*(A+(1-t+C)*A**3/6+(5-18*t+t*t+72*C-58*p)*A**5/120),k*(M+N*Math.tan(f)*(A*A/2+(5-t+9*C+4*C*C)*A**4/24+(61-58*t+t*t+600*C-330*p)*A**6/720))]}
+function fromUTM(E,Nn,zone){const {a,e,k}=UTM,p=e/(1-e),q=(1-Math.sqrt(1-e))/(1+Math.sqrt(1-e)),m=Nn/k/(a*(1-e/4-3*e*e/64-5*e**3/256));
+  const f=m+(3*q/2-27*q**3/32)*Math.sin(2*m)+(21*q*q/16-55*q**4/32)*Math.sin(4*m)+151*q**3/96*Math.sin(6*m)+1097*q**4/512*Math.sin(8*m);
+  const s=Math.sin(f),c=Math.cos(f),t=Math.tan(f)**2,C=p*c*c,N=a/Math.sqrt(1-e*s*s),R=a*(1-e)/(1-e*s*s)**1.5,D=(E-5e5)/(N*k);
+  return [(f-N*Math.tan(f)/R*(D*D/2-(5+3*t+10*C-4*C*C-9*p)*D**4/24+(61+90*t+298*C+45*t*t-252*p-3*C*C)*D**6/720))/rad,
+    zone*6-183+(D-(1+2*t+C)*D**3/6+(5-2*C+28*t-3*C*C+8*p+24*t*t)*D**5/120)/c/rad]}
+const square=(E,N,zone)=>(['ABCDEFGH','JKLMNPQR','STUVWXYZ'][(zone-1)%3][Math.floor(E/1e5)-1]||'?')+'ABCDEFGHJKLMNPQRSTUV'[(Math.floor(N/1e5)+(zone%2?0:5))%20];
+function gridRef(lat,lon){if(!(lat>0&&lat<84))return '--';const z=zoneOf(lon),[E,N]=toUTM(lat,lon,z),d=v=>String(Math.floor(v%1e5/10)).padStart(4,'0');
+  return z+'CDEFGHJKLMNPQRSTUVWX'[Math.min(19,Math.floor((lat+80)/8))]+' '+square(E,N,z)+' '+d(E)+' '+d(N)}
+let gridKey='';
+function drawGrid(){if(!ready)return;const c=map.getCenter(),zoom=map.getZoom();if(c.lat<1||c.lat>80)return;
+  const step=zoom>=12.3?1e3:zoom>=8?1e4:1e5,n=step==1e5?9:22,zone=zoneOf(c.lng),[E,N]=toUTM(c.lat,c.lng,zone),e0=Math.round(E/step),n0=Math.round(N/step),key=[step,zone,Math.round(e0/4),Math.round(n0/4)].join();
+  if(key==gridKey)return;gridKey=key;const out=[],ll=(e,v)=>{const q=fromUTM(e,v,zone);return [q[1],q[0]]};
+  const line=(at,pts)=>out.push({type:'Feature',properties:{major:at%(step*10)==0||step==1e5,...(step<1e5?{no:String(Math.round(at/1e3)%100).padStart(2,'0')}:{})},geometry:{type:'LineString',coordinates:pts}});
+  for(let i=-n;i<=n;i++){const e=(e0+i)*step,v=(n0+i)*step,a=[],b=[];
+    for(let j=-n;j<=n;j++){a.push(ll(e,(n0+j)*step));b.push(ll((e0+j)*step,v))}line(e,a);line(v,b)}
+  if(step>1e3)for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const e=(Math.floor(E/1e5)+i+.5)*1e5,v=(Math.floor(N/1e5)+j+.5)*1e5;
+    if(e>1e5&&e<9e5)out.push({type:'Feature',properties:{no:square(e,v,zone)},geometry:{type:'Point',coordinates:ll(e,v)}})}
+  map.getSource('grid').setData({type:'FeatureCollection',features:out})}
+map.on('moveend',drawGrid);
+map.on('load',()=>{ready=true;drawMe();drawGrid()});
+for(const e of ['mousedown','wheel','touchstart'])map.on(e,()=>orbit=false);
+let cursor='';
+function readout(){const all=Object.values(nodes);
+  $('#readout').replaceChildren(...[['Station',me.name||'--'],['Repeaters',all.filter(n=>n.type==2).length],['Contacts',all.filter(n=>n.contact&&n.type==1).length]]
+    .map(([l,v])=>{const d=el('div');d.append(el('span','label',l),el('b',null,v));return d}));
+  const d=el('div'),b=el('b',null,cursor||(home()?gridRef(me.lat,me.lon):'--'));b.id='mgrs';d.append(el('span','label','Grid'),b);$('#readout').append(d)}
+function drawNode(){readout()}
+function drawMe(){readout();if(!ready)return;
+  if(!centred&&has(me)){map.jumpTo({center:[me.lon,me.lat],zoom:10,pitch:60,bearing:-18});centred=true}}
+
+// ---- the light layer: beacons, arcs and the packet ----
+const fx=$('#fx'),g=fx.getContext('2d');
+function size(){const r=devicePixelRatio||1;fx.width=innerWidth*r;fx.height=innerHeight*r;fx.style.width=innerWidth+'px';fx.style.height=innerHeight+'px';g.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',size);size();
+const P=ll=>map.project([ll[1],ll[0]]);
+function glow(x,y,r,rgb,a){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${rgb},${a})`);q.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+// Markers: triangle = repeater, dot = person, diamond = room server, your cat = you
+const face=new Image();face.src='/static/logo.png?v=3';
+const MARK={repeater:'#e3d8a4',room:'#c3c896',person:'#f3ecd0'};
+function shape(kind,x,y,r){g.beginPath();
+  if(kind=='person')g.arc(x,y,r*.62,0,7);
+  else if(kind=='room'){g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y)}
+  else{g.moveTo(x,y-r*1.05);g.lineTo(x+r,y+r*.75);g.lineTo(x-r,y+r*.75)}
+  g.closePath()}
+function unit(p,kind,hot,t,seed,still){const {x,y}=p,mine=kind=='me';
+  if(!calm&&!still&&(mine||hot)){const k=(t/2600+seed)%1;g.strokeStyle=`rgba(255,214,92,${(1-k)*.7})`;g.lineWidth=1.4;g.beginPath();g.ellipse(x,y,8+k*26,(8+k*26)*.45,0,0,7);g.stroke()}
+  if(mine){const R=15;g.fillStyle='rgba(5,5,4,.9)';g.beginPath();g.arc(x,y,R+3.5,0,7);g.fill();g.fillStyle='#ffd65c';g.beginPath();g.arc(x,y,R+1.8,0,7);g.fill();
+    if(face.complete&&face.naturalWidth){g.save();g.beginPath();g.arc(x,y,R,0,7);g.clip();g.imageSmoothingQuality='high';g.drawImage(face,x-R,y-R,R*2,R*2);g.restore()}return}
+  const r=hot?8:5.6;g.lineJoin='round';shape(kind,x,y,r);g.strokeStyle='rgba(14,16,9,.9)';g.lineWidth=3.4;g.stroke();g.fillStyle=hot?'#ffb03a':MARK[kind];g.fill()}
+function arcPoint(a,b,f){const lift=Math.min(170,Math.hypot(b.x-a.x,b.y-a.y)*.34);
+  return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f-Math.sin(Math.PI*f)*lift}}
+function stroke(a,b,from,to,width,color){g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.beginPath();
+  for(let i=0;i<=40;i++){const q=arcPoint(a,b,from+(to-from)*i/40);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}
+function frame(t){requestAnimationFrame(frame);g.clearRect(0,0,innerWidth,innerHeight);if(!ready)return;
+  if(orbit&&!calm&&!map.isMoving())map.setBearing(map.getBearing()+.025);
+  g.globalCompositeOperation='source-over';
+  let i=0;for(const n of Object.values(nodes))if(has(n))unit(P([n.lat,n.lon]),n.type==2?'repeater':n.type==3?'room':'person',false,t,(i++*.17)%1);
+  if(has(me))unit(P([me.lat,me.lon]),'me',true,t,0);
+  if(route){const HOP=900,n=Math.max(...route.map(l=>l.stops.length-1),1),clock=calm?n:((t-route.t0)/HOP)%(n+1.4);
+    for(const line of route){
+      for(let k=0;k<line.stops.length-1;k++){const a=P(line.stops[k].ll),b=P(line.stops[k+1].ll),rgb=line.stops[k+1].gap?'240,234,208':'255,214,92';
+        g.setLineDash([]);g.strokeStyle=`rgba(${rgb},.16)`;g.lineWidth=2;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+        g.setLineDash(line.stops[k+1].gap?[5,8]:[]);stroke(a,b,0,1,6.5,'rgba(14,16,9,.72)');stroke(a,b,0,1,2.8,`rgba(${rgb},1)`);g.setLineDash([]);
+        const f=clock-k;
+        if(f>0&&f<1.35){const head=Math.min(f,1);for(let s=0;s<14;s++){const to=head-s*.022,from=to-.024;if(to<=0)break;stroke(a,b,Math.max(from,0),to,4.5-s*.28,`rgba(255,205,110,${(1-s/14)*(f>1?1.35-f:1)})`)}
+          if(f<=1){const q=arcPoint(a,b,head);glow(q.x,q.y,14,'255,205,110',.85);g.fillStyle='#fff';g.beginPath();g.arc(q.x,q.y,2.8,0,7);g.fill()}}}
+      line.stops.forEach((s,k)=>{const p=P(s.ll),lit=clock>=k;unit(p,s.name=='You'?'me':line.index[k]==0?'person':'repeater',lit,t,k*.2)});
+      line.els.forEach((e,k)=>e.classList.toggle('lit',clock>=(line.index.indexOf(k)<0?k*.8:line.index.indexOf(k))))}}
+  if(lapse)drawLapse(t);
+  g.globalCompositeOperation='source-over';
+  if(route){g.font='12px Bahnschrift, "Segoe UI", sans-serif';g.textAlign='center';
+    for(const line of route)for(const s of line.stops){const p=P(s.ll);g.lineWidth=3;g.strokeStyle='rgba(12,11,10,.9)';const down=s.name=='You'?35:27;g.strokeText(s.name,p.x,p.y+down);g.fillStyle='#ece7dd';g.fillText(s.name,p.x,p.y+down)}
+    if(has(me))unit(P([me.lat,me.lon]),'me',true,t,0,true)}}
+requestAnimationFrame(frame);
+map.on('mousemove',e=>{cursor=gridRef(e.lngLat.lat,e.lngLat.lng);const at=$('#mgrs');if(at)at.textContent=cursor;const tip=$('#tip');let best=null,d=14;
+  for(const n of Object.values(nodes))if(has(n)){const p=P([n.lat,n.lon]),x=Math.hypot(p.x-e.point.x,p.y-e.point.y);if(x<d){d=x;best=n}}
+  tip.style.display=best?'block':'none';if(best){tip.textContent=best.name+(has(me)?'  ·  '+short(km([me.lat,me.lon],[best.lat,best.lon]))+' km':'')+'  ·  '+gridRef(best.lat,best.lon);tip.style.left=e.point.x+14+'px';tip.style.top=e.point.y-30+'px'}});
+function chats(){const out={};for(const i in channels)out['ch:'+i]=channels[i];
+  for(const k of opened)if(nodes[k])out['dm:'+k]=nodes[k].name+' (direct)';
+  for(const m of msgs)if(!out[m.chat])out[m.chat]=m.chat.startsWith('dm:')?m.sender+' (direct)':'Channel '+m.chat.slice(3);
+  return out}
+const opened=new Set();let book=false,doomed=null;
+function showBook(v){book=v;if(v)inbox=false;$('#inbox').hidden=true;$('#people').hidden=!v;$('#list').hidden=v;$('#form').hidden=v;if(v){clearRoute();post({t:'contacts'});drawPeople()}drawChats()}
+function post(o){if(ws.readyState==1)ws.send(JSON.stringify(o))}
+function pick(v){if(lapse)showLapse(false);inbox=false;$('#inbox').hidden=true;unread.delete(v);chat=v;chose=true;picked=null;clearRoute();showBook(false);drawList(true)}
+function drawChats(){const all=chats();if(!chose||!all[chat])chat=Object.keys(all).find(k=>k.startsWith('ch:'))||Object.keys(all)[0]||'ch:0';
+  const people=el('button','add'+(book?' on':''),'Contacts');people.onclick=()=>showBook(!book);
+  const tl=el('button','tl'+(lapse?' on':''),'Time-lapse');tl.onclick=()=>showLapse(!lapse);
+  const dm=el('button',!book&&!lapse&&(inbox||chat.startsWith('dm:'))?'on':'','Direct'+(unread.size?' ('+unread.size+')':''));dm.onclick=()=>showInbox(true);
+  $('#tabs').replaceChildren(tl,...Object.entries(all).filter(([v])=>v.startsWith('ch:')).map(([v,t])=>{const o=el('button',v==chat&&!book&&!lapse&&!inbox?'on':'',t);o.onclick=()=>pick(v);return o}),dm,people)}
+const ago=t=>{if(!t)return 'not heard lately';const m=Math.floor((Date.now()/1000-t)/60);return m<1?'heard just now':m<60?'heard '+m+' min ago':m<1440?'heard '+Math.floor(m/60)+' h ago':'heard '+Math.floor(m/1440)+' d ago'};
+function drawPeople(){if(!book)return;const all=Object.values(nodes),by=(a,b)=>(b.heard||0)-(a.heard||0)||a.name.localeCompare(b.name);
+  const mine=all.filter(n=>n.contact&&(n.type==1||n.type==3)).sort((a,b)=>a.name.localeCompare(b.name)),near=all.filter(n=>!n.contact&&(n.type==1||n.type==3)).sort(by);
+  const row=(n,added)=>{const d=el('div','person'+(added?' open':'')),t=el('span',null,n.name);
+    t.append(el('small',null,(n.type==3?'Room server · ':'')+ago(n.heard)));d.append(t);
+    if(added){d.append(el('span','btn','Message'));const x=el('button','btn del'+(doomed==n.key?' sure':''),doomed==n.key?'Sure?':'Remove');
+      x.onclick=e=>{e.stopPropagation();if(doomed==n.key){doomed=null;opened.delete(n.key);post({t:'remove',key:n.key})}
+        else{doomed=n.key;setTimeout(()=>{if(doomed==n.key){doomed=null;drawPeople()}},4000)}drawPeople()};d.append(x);d.onclick=()=>{opened.add(n.key);pick('dm:'+n.key);$('#text').focus()}}
+    else{const b=el('button','btn','Add');b.onclick=()=>post({t:'add',key:n.key});d.append(b)}return d};
+  $('#names').replaceChildren(el('h3',null,'Your contacts ('+mine.length+')'),...(mine.length?mine.map(n=>row(n,true)):[el('div','empty','None yet')]),
+    el('h3',null,'Heard nearby ('+near.length+')'),...(near.length?near.map(n=>row(n,false)):[el('div','empty','Nobody new. People appear here when your radio hears their advert.')]))}
+function summary(m){
+  if(m.mine){if(m.state=='delivered')return 'Delivered';
+    return m.chat.startsWith('ch:')?(m.repeats.length?'Heard '+m.repeats.length+' repeat'+(m.repeats.length>1?'s':''):'Sent, no repeats heard yet'):'Sent'}
+  if(m.hops===0)return 'Heard directly';
+  if(m.hops==null)return 'Came by a set route';
+  return m.hops+' hop'+(m.hops>1?'s':'')+(m.snr!=null?' · SNR '+m.snr:'')}
+function drawList(stick){const list=$('#list'),bottom=stick||list.scrollHeight-list.scrollTop-list.clientHeight<60;
+  const mine=msgs.filter(m=>m.chat==chat);
+  const back=chat.startsWith('dm:')?el('button','back','‹ '+dmName(chat)):null;if(back)back.onclick=()=>showInbox(true);
+  list.replaceChildren(...(back?[back]:[]),...(mine.length?mine.map(m=>{const d=el('div','msg'+(m.mine?' mine':'')+(picked==m.id?' on':'')),c=el('div');
+    c.append(el('div','who',m.mine?'You':m.sender),el('div','body',m.text),el('div','meta',summary(m)));
+    d.append(el('div','time',new Date(m.time*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})),c);
+    hold(d,m);return d}):[el('div','empty',back?'No messages yet. Say hello.':'Quiet on this channel. Messages you hear will be logged here.')]));
+  if(bottom)list.scrollTop=list.scrollHeight}
+function clearRoute(){route=null;orbit=false;$('#route').style.display='none'}
+function showRoute(m,fit){clearRoute();const box=$('#route');box.replaceChildren();box.style.display='block';
+  const routes=m.mine?m.repeats:(m.path?[m.path]:[]);
+  const head=el('div','top'),title=el('div'),total=el('div');total.id='km';
+  title.append(el('div','label',m.mine?'Carried onward by':'Signal path'),el('div','body',m.text));head.append(title,total);box.append(head);
+  if(!routes.length&&!(m.hops===0&&m.origin)){box.append(el('div','meta',m.mine?'Nothing heard back yet.':m.hops===0?'Heard directly, no repeaters.':'The radio did not report the route for this one.'));return}
+  const all=[],lines=[];let longest=0;
+  for(const hops of (routes.length?routes:[[]])){
+    const points=[{name:m.mine?'You':m.sender,ll:m.mine?(has(me)?[me.lat,me.lon]:null):m.origin}];
+    for(const h of hops)points.push({name:(h.name||'Unknown '+h.hash)+(h.guess?' ?':''),ll:has(h)?[h.lat,h.lon]:null});
+    if(!m.mine)points.push({name:'You',ll:has(me)?[me.lat,me.lon]:null});
+    const track=el('div','track'),els=[],stops=[],index=[];let prev=null,gap=false,sum=0;
+    points.forEach((p,k)=>{const s=el('div','stop'+(p.ll?'':' un'),p.name);els.push(s);track.append(s);
+      if(!p.ll){gap=true;return}
+      if(prev){const d=km(prev,p.ll);sum+=d;s.append(el('span','leg',(gap?'~':'+')+short(d)+' km'))}
+      stops.push({ll:p.ll,name:p.name,gap});index.push(k);all.push(p.ll);prev=p.ll;gap=false});
+    longest=Math.max(longest,sum);box.append(track);if(stops.length)lines.push({stops,els,index})}
+  if(longest){total.textContent=short(longest);total.append(el('small',null,'KM'))}
+  if(lines.length){route=lines;route.t0=performance.now()}
+  if(fit&&all.length>1){const bounds=new maplibregl.LngLatBounds();all.forEach(p=>bounds.extend([p[1],p[0]]));
+    const wide=innerWidth>900;
+    map.once('moveend',()=>orbit=true);
+    map.fitBounds(bounds,{padding:{left:wide?430:40,right:80,top:150,bottom:box.offsetHeight+70},pitch:58,bearing:-18,maxZoom:12,duration:calm?0:2200})}}
+function status(t){const s=$('#status');s.lastChild.textContent=t;s.className=/^(Connected|Demo)/.test(t)?'ok':''}
+function error(t){const e=$('#err');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
+const on={
+  all(d){const k=d.kindle,kb=$('#kindle');kb.hidden=!k;if(k)kb.replaceChildren(el('span','label','Kindle page'),el('b',null,k.ip?'http://'+k.ip+':'+k.port:'Connect this PC to your network'),el('small',null,'PIN '+k.pin));
+    viaPC=d.sound!=null;if(viaPC){sound=d.sound;drawBell()}me=d.me;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
+    status(d.status);drawMe();if(!has(me)&&!asked){asked=true;showStation(true)}drawChats();drawList(true);drawPeople()},
+  status, error,
+  sound(v){sound=v;drawBell()},
+  me(d){me=d;drawMe();if(!$('#station').hidden)showStation(!(me.own&&!$('#aim').hidden))},
+  channels(d){channels=d;drawChats();drawList()},
+  node(n){const fresh=!nodes[n.key]||nodes[n.key].name!=n.name||nodes[n.key].contact!=n.contact;nodes[n.key]=n;drawNode(n);if(fresh){drawChats();drawPeople()}},
+  note(t){error(t);$('#link').value=''},
+  message(m){msgs.push(m);if(!m.mine)chime(m.chat.startsWith('dm:'));const live=!lapse&&!inbox&&(m.mine||!!m.path);
+    if(!m.mine&&m.chat.startsWith('dm:')&&(m.chat!=chat||inbox||book||lapse))unread.add(m.chat);
+    if(live){picked=m.id;if(!book&&!$('#text').value){chat=m.chat;chose=true;unread.delete(chat)}}
+    drawChats();drawList(m.mine||m.chat==chat);if(inbox)drawInbox();if(live)showRoute(m,true)},
+  update(m){const i=msgs.findIndex(x=>x.id==m.id),first=i>=0&&m.mine&&m.repeats.length==1&&!msgs[i].repeats.length;
+    if(i>=0)msgs[i]=m;drawList();if(picked==m.id&&!lapse)showRoute(m,first)}
+};
+// ---- message sound ----
+let viaPC=false,sound=true,lastChime={};try{sound=localStorage.getItem('sound')!='off'}catch{}
+function chime(direct=false){if(viaPC||!sound||Date.now()-(lastChime[direct]||0)<1500)return;lastChime[direct]=Date.now();
+  new Audio('/static/'+(direct?'direct':'ping')+'.wav?v=2').play().catch(()=>{})}
+function drawBell(){const b=$('#bell');b.className=sound?'on':'';b.title=sound?'Message sound is on':'Message sound is off';b.setAttribute('aria-pressed',sound)}
+$('#bell').onclick=()=>{if(viaPC)return post({t:'sound',on:!sound});sound=!sound;try{localStorage.setItem('sound',sound?'on':'off')}catch{}drawBell();lastChime={};chime();if(sound)setTimeout(()=>chime(true),1800)};
+drawBell();
+function connect(){ws=new WebSocket('ws://'+location.host+'/ws');
+  ws.onmessage=e=>{const {t,d}=JSON.parse(e.data);on[t](d)};
+  ws.onclose=()=>{status('MeshReplay has stopped. Open it again from the desktop icon.');setTimeout(connect,3000)}}
+$('#text').oninput=e=>$('#count').textContent=130-e.target.value.length;
+$('#form').onsubmit=e=>{e.preventDefault();const t=$('#text').value.trim();if(!t||ws.readyState!=1)return;
+  ws.send(JSON.stringify({t:'send',chat,text:t}));$('#text').value='';$('#count').textContent=130};
+let asked=false;
+function showStation(v){const own=me.own;$('#station').hidden=!v;$('#aim').hidden=!v||own;$('#myname').value=me.name||'';$('#savespot').hidden=own;
+  $('#spot').textContent=own?'Your radio reports its own position, so there is nothing to set here.':'Move and zoom the map until the ring is over where you are, then press Use this spot. It is saved on this PC only and never sent over the radio.'}
+$('#setup').onclick=()=>showStation(true);$('#closestation').onclick=()=>showStation(false);
+$('#savename').onclick=()=>post({t:'station',name:$('#myname').value});
+$('#savespot').onclick=()=>{const c=map.getCenter().wrap();centred=false;post({t:'station',lat:c.lat,lon:c.lng});showStation(false)};
+$('#advert').onclick=()=>post({t:'advert'});
+$('#addlink').onclick=()=>{const v=$('#link').value.trim();if(v)post({t:'add',link:v})};
+$('#link').onkeydown=e=>{if(e.key=='Enter')$('#addlink').click()};
+// ---- direct messages ----
+let inbox=false;const unread=new Set();
+const dmName=c=>{const k=c.slice(3);if(nodes[k])return nodes[k].name;const m=msgs.find(x=>x.chat==c&&!x.mine);return m?m.sender:k.slice(0,8)};
+function showInbox(v){if(v){if(lapse)showLapse(false);showBook(false);clearRoute();post({t:'contacts'})}
+  inbox=v;$('#inbox').hidden=!v;$('#list').hidden=v;$('#form').hidden=v;if(v)drawInbox();drawChats()}
+function drawInbox(){const last={};for(const m of msgs)if(m.chat.startsWith('dm:'))last[m.chat]=m;
+  const row=(c,sub,action)=>{const d=el('div','person open'),t=el('span',null,dmName(c)+(unread.has(c)?'  •':''));t.append(el('small',null,sub));d.append(t);d.onclick=()=>{opened.add(c.slice(3));pick(c);$('#text').focus()};return d};
+  const chatsDone=Object.values(last).sort((a,b)=>b.time-a.time);
+  const others=Object.values(nodes).filter(n=>n.contact&&(n.type==1||n.type==3)&&!last['dm:'+n.key]).sort((a,b)=>a.name.localeCompare(b.name));
+  $('#inbox').replaceChildren(el('h3',null,'Conversations'),
+    ...(chatsDone.length?chatsDone.map(m=>row(m.chat,(m.mine?'You: ':'')+m.text)):[el('div','empty','No direct messages yet.')]),
+    el('h3',null,'Start a new one'),...(others.length?others.map(n=>row('dm:'+n.key,ago(n.heard))):[el('div','empty','Add people on the Contacts tab.')]))}
+
+// ---- hold a message (or right-click) for actions ----
+function hold(d,m){let timer=null,held=false,x0=0,y0=0;
+  const stop=()=>{clearTimeout(timer);timer=null};
+  d.onpointerdown=e=>{if(e.button)return;held=false;x0=e.clientX;y0=e.clientY;timer=setTimeout(()=>{held=true;menu(m,x0,y0)},450)};
+  d.onpointermove=e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()};
+  d.onpointerup=d.onpointerleave=d.onpointercancel=stop;
+  d.oncontextmenu=e=>{e.preventDefault();stop();menu(m,e.clientX,e.clientY)};
+  d.onclick=()=>{if(held){held=false;return}view(m)}}
+function view(m){if(lapse)showLapse(false);picked=m.id;drawList();showRoute(m,true)}
+function closeMenu(){$('#menu').style.display='none'}
+function place(x,y){const b=$('#menu');b.style.display='block';b.style.left=Math.max(8,Math.min(x,innerWidth-b.offsetWidth-8))+'px';b.style.top=Math.max(8,Math.min(y,innerHeight-b.offsetHeight-8))+'px'}
+function menu(m,x,y){const item=(label,fn,off)=>{const b=el('button',null,label);b.disabled=!!off;b.onclick=e=>{e.stopPropagation();fn()};return b};
+  const who=Object.values(nodes).find(n=>n.name==m.sender&&n.type==1),items=[];
+  items.push(item('Reply',()=>{closeMenu();const t=$('#text');if(m.chat.startsWith('ch:')&&!m.mine){t.value='@['+m.sender+'] '+t.value}t.focus();t.dispatchEvent(new Event('input'))}));
+  if(m.chat.startsWith('ch:')&&!m.mine)items.push(item(who?'Message directly':'Message directly (not heard yet)',()=>{closeMenu();
+    if(!who.contact)post({t:'add',key:who.key});opened.add(who.key);pick('dm:'+who.key);$('#text').focus()},!who));
+  items.push(item('Details',()=>{details(m);place(x,y)}));
+  items.push(item('Show path on map',()=>{closeMenu();view(m)}));
+  items.push(item('Copy text',()=>{closeMenu();navigator.clipboard.writeText(m.text)}));
+  $('#menu').replaceChildren(...items);place(x,y)}
+function details(m){const l=el('dl'),add=(k,v)=>l.append(el('dt',null,k),el('dd',null,v));
+  const names=h=>h.length?h.map(x=>x.name||'Unknown '+x.hash).join('  →  '):'Direct, no repeaters';
+  add('From',m.mine?'You':m.sender);add('Time',new Date(m.time*1000).toLocaleString('en-GB'));add('Status',summary(m));
+  if(m.mine)(m.repeats.length?m.repeats:[]).forEach((h,i)=>add('Repeat '+(i+1),names(h)));
+  else{if(m.path)add('Route',names(m.path));else add('Route','Not reported by the radio');if(m.snr!=null)add('Signal (SNR)',String(m.snr))}
+  $('#menu').replaceChildren(l)}
+addEventListener('pointerdown',e=>{if(!$('#menu').contains(e.target))closeMenu()},true);
+addEventListener('keydown',e=>{if(e.key=='Escape')closeMenu()});
+
+// ---- time-lapse ----
+let lapse=false,events=[],head=0,playing=false,speed=1,hours=24,last=0,shots=[],totals=new Map(),done=0;
+const RUN=60000;   // a whole range plays in one minute at 1x
+const span=()=>events.length?[events[0].t,Math.max(events[events.length-1].t,events[0].t+1)]:[0,1];
+function showLapse(v){lapse=v;playing=false;$('#go').textContent='Play';$('#play').classList.toggle('open',v);if(v){picked=null;clearRoute();load(true)}drawChats()}
+async function load(fit){events=await(await fetch('/log?hours='+hours)).json();head=span()[1];rebuild();
+  if(!fit)return;const b=new maplibregl.LngLatBounds();let n=0;
+  for(const e of events)for(const ll of points(e)){if(ll){b.extend([ll[1],ll[0]]);n++}}
+  if(n>1&&lapse)map.fitBounds(b,{padding:{left:innerWidth>900?430:40,right:80,top:150,bottom:200},pitch:50,maxZoom:11,duration:calm?0:1500})}
+// where a packet went: sender (if we know), each repeater, then us
+function points(e){return [e.ll,...e.hops.map(h=>has(h)?[h.lat,h.lon]:null),has(me)?[me.lat,me.lon]:null]}
+function add(e,live){const p=points(e).filter(Boolean);
+  for(let i=1;i<p.length;i++){const k=p[i-1]+'|'+p[i],s=totals.get(k)||{a:p[i-1],b:p[i],n:0};s.n++;totals.set(k,s)}
+  if(live&&p.length>1&&shots.length<40)shots.push({p,t0:performance.now()})}
+function rebuild(){totals=new Map();shots=[];done=0;while(done<events.length&&events[done].t<=head)add(events[done++],false);info()}
+function info(){const [a,b]=span(),e=events[done-1];
+  $('#seek').value=events.length?Math.round((head-a)/(b-a)*1000):0;
+  $('#clock').textContent=events.length?new Date(head*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'--';
+  const kind={2:'Direct message',4:'Advert',5:'Channel message'};
+  $('#now').textContent=!events.length?'Nothing recorded yet. Leave this running and packets will build up.':
+    e?done+' of '+events.length+' packets  ·  '+(kind[e.k]||'Mesh packet')+(e.who?' from '+e.who:'')+(e.text?': '+e.text:''):'0 of '+events.length+' packets';
+  const c={};for(const x of events.slice(0,done))for(const h of new Set(x.hops.map(h=>h.name||'Unknown '+h.hash)))c[h]=(c[h]||0)+1;
+  const top=Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,4);
+  $('#busy').textContent=top.length?'Busiest repeaters:  '+top.map(([n,v])=>n+' ('+v+')').join('   '):''}
+function drawLapse(t){const dt=Math.min(100,t-(last||t));last=t;
+  if(playing){const [a,b]=span();head=Math.min(b,head+dt/RUN*speed*(b-a));let moved=false;
+    while(done<events.length&&events[done].t<=head){add(events[done++],true);moved=true}
+    if(head>=b){playing=false;$('#go').textContent='Play'}
+    if(moved)info();else{$('#seek').value=Math.round((head-a)/(b-a)*1000)}}
+  const max=Math.max(1,...[...totals.values()].map(s=>s.n));
+  for(const s of totals.values()){const a=P(s.a),b=P(s.b),w=Math.sqrt(s.n/max),rgb=w>.66?'255,205,110':'236,128,58';
+    stroke(a,b,0,1,3+w*11,`rgba(${rgb},${.06+w*.12})`);stroke(a,b,0,1,.8+w*3.5,`rgba(${rgb},${.35+w*.6})`)}
+  shots=shots.filter(s=>{const f=Math.max(0,(t-s.t0)/350),k=Math.floor(f);if(k>=s.p.length-1)return false;
+    const q=arcPoint(P(s.p[k]),P(s.p[k+1]),f-k);glow(q.x,q.y,11,'255,205,110',.9);g.fillStyle='#fff';g.beginPath();g.arc(q.x,q.y,2.6,0,7);g.fill();return true})}
+$('#go').onclick=()=>{const [a,b]=span();if(!events.length)return;playing=!playing;if(playing&&head>=b){head=a;rebuild()}$('#go').textContent=playing?'Pause':'Play'};
+$('#speed').onclick=()=>{speed=speed==1?3:speed==3?0.5:1;$('#speed').textContent=speed+'x'};
+$('#seek').oninput=e=>{const [a,b]=span();head=a+(b-a)*e.target.value/1000;rebuild()};
+for(const b of document.querySelectorAll('.range'))b.onclick=()=>{hours=+b.dataset.h;document.querySelectorAll('.range').forEach(x=>x.classList.toggle('on',x==b));playing=false;$('#go').textContent='Play';load(true)};
+setInterval(()=>{if(lapse&&!playing&&head>=span()[1])load(false)},15000);
+connect();
+</script></body></html>

@@ -1,0 +1,12 @@
+# Private: your messages, contacts, radio log, location and Kindle PIN
+station.json
+history.json
+history.tmp
+packets.jsonl
+kindle_pin.json
+sound_off
+*.log
+demo_*.json*
+# Downloaded map pieces (fetched again when needed)
+maps/
+__pycache__/
