@@ -5,6 +5,8 @@ history.tmp
 packets.jsonl
 kindle_pin.json
 sound_off
+sound_mode
+blocked.json
 *.log
 demo_*.json*
 # Downloaded map pieces (fetched again when needed)

@@ -67,17 +67,18 @@ def make_app(hub):
     def names():
         out = {f"ch:{i}": n for i, n in hub.channels.items()}
         for n in hub.nodes.values():
-            if n.get("contact") and n.get("type") in (1, 3):
+            if n.get("contact") and n.get("type") in (1, 3) and not hub.is_blocked(key=n["key"]):
                 out[f"dm:{n['key']}"] = n["name"] or n["key"][:8]
-        for m in hub.messages:
+        for m in hub.visible():
             if m["chat"].startswith("dm:") and m["chat"] not in out and not m["mine"]:
                 out[m["chat"]] = m["sender"]
         return out
 
     def version():
-        m = hub.messages[-1] if hub.messages else {"id": 0}
-        states = sum(1 for x in hub.messages[-30:] if x.get("state") == "delivered") + sum(len(x["repeats"]) for x in hub.messages[-30:])
-        return f"{m['id']}.{states}.{int(bool(hub.status.startswith(('Connected', 'Demo'))))}"
+        seen = hub.visible()
+        m = seen[-1] if seen else {"id": 0}
+        states = sum(1 for x in seen[-30:] if x.get("state") == "delivered") + sum(len(x["repeats"]) for x in seen[-30:])
+        return f"{m['id']}.{len(seen)}.{states}.{int(bool(hub.status.startswith(('Connected', 'Demo'))))}"
 
     def foot():
         ok = hub.status.startswith(("Connected", "Demo"))
@@ -121,7 +122,7 @@ def make_app(hub):
 
     async def home(_):
         last = {}
-        for m in hub.messages:
+        for m in hub.visible():
             last[m["chat"]] = m
         every = names()
         shown = sorted((c for c in every if c in last), key=lambda c: -last[c]["time"])
@@ -149,7 +150,7 @@ def make_app(hub):
         c = request.query.get("c", "")
         name = chosen(c)
         rows = ""
-        for m in [m for m in hub.messages if m["chat"] == c][-15:][::-1]:       # newest first, so no scrolling
+        for m in [m for m in hub.visible() if m["chat"] == c][-15:][::-1]:       # newest first, so no scrolling
             info = ""
             if m["mine"]:
                 n = len(m["repeats"])

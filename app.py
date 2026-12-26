@@ -15,7 +15,9 @@ if sys.stdout is None:      # started from the desktop icon: no console, so keep
     sys.stdout = sys.stderr = open(HERE / "meshreplay.log", "w", encoding="utf-8", buffering=1)
 DATA = HERE / "history.json"
 LOG = HERE / "packets.jsonl"        # one line for every packet heard
-MUTE = HERE / "sound_off"           # this file exists while the message sound is switched off
+BLOCKED = HERE / "blocked.json"      # people whose messages are hidden
+SOUND = HERE / "sound_mode"         # which messages make a sound: all, direct or off
+MUTE = HERE / "sound_off"           # left by older versions when the sound was off
 START = HERE / "station.json"        # where you are, if the radio does not report a position
 PORT = 8765
 ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
@@ -34,9 +36,22 @@ class Hub:
         self.pending = []                   # our channel sends awaiting repeats
         self.acks = {}
         self.next_id = 1
-        self.sound = not MUTE.exists()
+        self.sound = "off" if MUTE.exists() else "all"
+        try:
+            mode = SOUND.read_text(encoding="utf-8").strip()
+            if mode in ("all", "direct", "off"):
+                self.sound = mode
+        except OSError:
+            pass
         self.last_ping = {}
         self.kindle = None
+        self.blocked = []                   # [{"name": ..., "key": public key or ""}]
+        try:
+            self.blocked = [{"name": str(b["name"]), "key": str(b["key"])} for b in json.loads(BLOCKED.read_text(encoding="utf-8"))]
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            print("Could not read the block list:", e)
         self.place()
         if DATA.exists():
             try:
@@ -61,7 +76,7 @@ class Hub:
 
     def snapshot(self):
         return {"status": self.status, "me": self.me, "nodes": list(self.nodes.values()),
-                "channels": self.channels, "messages": self.messages[-300:],
+                "channels": self.channels, "messages": self.visible()[-300:], "blocked": self.blocked,
                 "sound": self.sound if winsound else None,
                 "kindle": self.kindle and {**self.kindle, "ip": kindle.lan_address()}}
 
@@ -97,10 +112,44 @@ class Hub:
             await self.push("me", self.me)
             await self.push("note", "Name saved to your radio. Announce yourself so others see it.")
 
+    # ---------- blocking ----------
+    def is_blocked(self, name="", key=""):
+        """Channel messages only carry a name; direct ones also carry a key, so a new name does not get round it."""
+        name = (name or "").strip().casefold()
+        for b in self.blocked:
+            if key and b["key"] and (b["key"].startswith(key) or key.startswith(b["key"])):
+                return True
+            now = self.nodes.get(b["key"], {}).get("name") or ""
+            if name and name in (b["name"].strip().casefold(), now.strip().casefold()):
+                return True
+        return False
+
+    def hidden(self, m):
+        name = "" if m["mine"] else m["sender"]
+        return self.is_blocked(name, m["chat"][3:] if m["chat"].startswith("dm:") else "")
+
+    def visible(self):
+        return [m for m in self.messages if not self.hidden(m)] if self.blocked else self.messages
+
+    async def set_blocked(self, name, key, wanted):
+        name, key = name.strip(), key.strip().lower()
+        if not name and not key:
+            return
+        if wanted:
+            if not key:                     # only tie it to a radio if the name is not shared
+                same = [n["key"] for n in self.nodes.values() if n["name"] == name and n["type"] == 1]
+                key = same[0] if len(same) == 1 else ""
+            if not self.is_blocked(name, key):
+                self.blocked.append({"name": name, "key": key})
+        else:
+            self.blocked = [b for b in self.blocked if (b["name"], b["key"]) != (name, key)]
+        BLOCKED.write_text(json.dumps(self.blocked), encoding="utf-8")
+        await self.push("all", self.snapshot())
+
     def ping(self, direct=False):
         """Play the message sound through Windows, so the browser cannot block it."""
         now = time.monotonic()
-        if not self.sound or not winsound or now - self.last_ping.get(direct, -9) < 1.5:
+        if self.sound == "off" or (self.sound == "direct" and not direct) or not winsound or now - self.last_ping.get(direct, -9) < 1.5:
             return
         self.last_ping[direct] = now
         try:
@@ -109,16 +158,15 @@ class Hub:
         except RuntimeError as e:
             print("Could not play the sound:", e)
 
-    async def set_sound(self, wanted):
-        self.sound = wanted
-        if wanted:
-            MUTE.unlink(missing_ok=True)
-        else:
-            MUTE.touch()
-        await self.push("sound", wanted)
-        if wanted:                          # let them hear both sounds
-            self.last_ping = {}
-            self.ping()
+    async def set_sound(self, mode):
+        if mode not in ("all", "direct", "off"):
+            return
+        self.sound = mode
+        SOUND.write_text(mode, encoding="utf-8")
+        await self.push("sound", mode)
+        self.last_ping = {}                 # play what they have just chosen
+        self.ping(mode == "direct")
+        if mode == "all":
             asyncio.get_running_loop().call_later(1.8, self.ping, True)
 
     async def set_status(self, text):
@@ -164,6 +212,8 @@ class Hub:
         self.next_id += 1
         self.messages.append(m)
         self.save()
+        if self.hidden(m):                  # kept in the history, in case they are unblocked later
+            return m
         if not m["mine"]:
             self.ping(m["chat"].startswith("dm:"))
         await self.push("message", m)
@@ -243,6 +293,8 @@ class Hub:
                     who, text = text.split(": ", 1)
                     src = names.get(who)
                     ll = [src["lat"], src["lon"]] if src else None
+                if self.blocked and self.is_blocked(who):
+                    who, text = None, ""    # the route still counts, the words do not show
                 node = self.nodes.get(e.get("key", ""))
                 if node and not (ll and any(ll)) and (node["lat"] or node["lon"]):
                     ll = [node["lat"], node["lon"]]
@@ -502,8 +554,10 @@ def make_app(hub):
                         await hub.announce()
                     elif d["t"] == "station":
                         await hub.set_station(str(d.get("name", "")), d.get("lat"), d.get("lon"))
+                    elif d["t"] == "block":
+                        await hub.set_blocked(str(d.get("name", "")), str(d.get("key", "")), bool(d.get("on")))
                     elif d["t"] == "sound":
-                        await hub.set_sound(bool(d["on"]))
+                        await hub.set_sound(d.get("mode"))
                     elif d["t"] == "contacts":
                         await hub.refresh_contacts()
                 except Exception as e:

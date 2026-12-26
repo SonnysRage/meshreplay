@@ -114,7 +114,8 @@ header svg{filter:none!important}.card{box-shadow:0 18px 44px rgba(0,0,0,.45)!im
 header h1{letter-spacing:.2em!important}header{gap:12px!important}header>div{min-width:0}#bell{margin-left:auto;flex:none;width:34px;height:34px;padding:0;display:grid;place-items:center;background:none;border:1px solid var(--hair);border-radius:3px;cursor:pointer}
 #bell:hover,#bell:focus-visible{border-color:var(--yel);outline:none}
 #bell svg{width:19px;height:19px;stroke:var(--mute);stroke-width:1.5}
-#bell.on svg{stroke:var(--yel)}#bell.on .off{display:none}
+#bell.on svg{stroke:var(--yel)}#bell.on .off,#bell .one{display:none}#bell.dm .one{display:block;fill:var(--yel);stroke:#141311}
+#menu .chosen0{color:var(--gold)}#menu .pick{padding:10px 18px 6px}#menu .chosen{color:var(--yel)}#menu .chosen:after{content:'\2713';float:right}
 /* ---- frosted glass ---- */
 :root{--glass:linear-gradient(150deg,rgba(92,86,74,.34),rgba(38,35,30,.46) 45%,rgba(30,28,24,.42));--mute:#d3cdc1;--gold:#eeb096;--yel:#ecca84;--hair:rgba(255,240,220,.15)}
 .card,.maplibregl-ctrl-group{background:var(--glass)!important;backdrop-filter:blur(8px) saturate(145%) brightness(1.05)!important;border:1px solid rgba(255,244,228,.20)!important;border-radius:16px!important;
@@ -138,7 +139,7 @@ aside.card,#menu.card{overflow-x:hidden}aside.card{overflow:hidden}
  <header>
   <img id="logo" src="/static/logo.png" alt="">
   <div><h1>MESHREPLAY</h1><div id="status"><i></i><span>Starting</span></div></div>
-  <button id="bell" type="button" aria-label="Message sound"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/><path class="off" d="M4 3.5l16 17"/></svg></button>
+  <button id="bell" type="button" aria-label="Message sound"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/><path class="off" d="M4 3.5l16 17"/><circle class="one" cx="18" cy="6" r="3.6"/></svg></button>
  </header>
  <nav id="tabs"></nav>
  <div id="list"></div>
@@ -166,6 +167,7 @@ aside.card,#menu.card{overflow-x:hidden}aside.card{overflow:hidden}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const esc=s=>el('i',null,s).innerHTML;
+let blocked=[];const banned=n=>blocked.some(b=>b.key&&b.key==n.key);
 let me={},nodes={},channels={},msgs=[],chat='ch:0',picked=null,chose=false,ws,centred=false;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const has=n=>n&&(n.lat||n.lon);
@@ -312,7 +314,7 @@ function drawChats(){const all=chats();if(!chose||!all[chat])chat=Object.keys(al
   const dm=el('button',!book&&!lapse&&(inbox||chat.startsWith('dm:'))?'on':'','Direct'+(unread.size?' ('+unread.size+')':''));dm.onclick=()=>showInbox(true);
   $('#tabs').replaceChildren(tl,...Object.entries(all).filter(([v])=>v.startsWith('ch:')).map(([v,t])=>{const o=el('button',v==chat&&!book&&!lapse&&!inbox?'on':'',t);o.onclick=()=>pick(v);return o}),dm,people)}
 const ago=t=>{if(!t)return 'not heard lately';const m=Math.floor((Date.now()/1000-t)/60);return m<1?'heard just now':m<60?'heard '+m+' min ago':m<1440?'heard '+Math.floor(m/60)+' h ago':'heard '+Math.floor(m/1440)+' d ago'};
-function drawPeople(){if(!book)return;const all=Object.values(nodes),by=(a,b)=>(b.heard||0)-(a.heard||0)||a.name.localeCompare(b.name);
+function drawPeople(){if(!book)return;const all=Object.values(nodes).filter(n=>!banned(n)),by=(a,b)=>(b.heard||0)-(a.heard||0)||a.name.localeCompare(b.name);
   const mine=all.filter(n=>n.contact&&(n.type==1||n.type==3)).sort((a,b)=>a.name.localeCompare(b.name)),near=all.filter(n=>!n.contact&&(n.type==1||n.type==3)).sort(by);
   const row=(n,added)=>{const d=el('div','person'+(added?' open':'')),t=el('span',null,n.name);
     t.append(el('small',null,(n.type==3?'Room server · ':'')+ago(n.heard)));d.append(t);
@@ -321,7 +323,9 @@ function drawPeople(){if(!book)return;const all=Object.values(nodes),by=(a,b)=>(
         else{doomed=n.key;setTimeout(()=>{if(doomed==n.key){doomed=null;drawPeople()}},4000)}drawPeople()};d.append(x);d.onclick=()=>{opened.add(n.key);pick('dm:'+n.key);$('#text').focus()}}
     else{const b=el('button','btn','Add');b.onclick=()=>post({t:'add',key:n.key});d.append(b)}return d};
   $('#names').replaceChildren(el('h3',null,'Your contacts ('+mine.length+')'),...(mine.length?mine.map(n=>row(n,true)):[el('div','empty','None yet')]),
-    el('h3',null,'Heard nearby ('+near.length+')'),...(near.length?near.map(n=>row(n,false)):[el('div','empty','Nobody new. People appear here when your radio hears their advert.')]))}
+    el('h3',null,'Heard nearby ('+near.length+')'),...(near.length?near.map(n=>row(n,false)):[el('div','empty','Nobody new. People appear here when your radio hears their advert.')]),
+    ...(blocked.length?[el('h3',null,'Blocked ('+blocked.length+')'),...blocked.map(b=>{const d=el('div','person'),t=el('span',null,b.name||b.key.slice(0,12)),x=el('button','btn','Unblock');
+      t.append(el('small',null,'Messages hidden'));x.onclick=()=>post({t:'block',on:false,name:b.name,key:b.key});d.append(t,x);return d})]:[]))}
 function summary(m){
   if(m.mine){if(m.state=='delivered')return 'Delivered';
     return m.chat.startsWith('ch:')?(m.repeats.length?'Heard '+m.repeats.length+' repeat'+(m.repeats.length>1?'s':''):'Sent, no repeats heard yet'):'Sent'}
@@ -363,8 +367,8 @@ function status(t){const s=$('#status');s.lastChild.textContent=t;s.className=/^
 function error(t){const e=$('#err');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
 const on={
   all(d){const k=d.kindle,kb=$('#kindle');kb.hidden=!k;if(k)kb.replaceChildren(el('span','label','Kindle page'),el('b',null,k.ip?'http://'+k.ip+':'+k.port:'Connect this PC to your network'),el('small',null,'PIN '+k.pin));
-    viaPC=d.sound!=null;if(viaPC){sound=d.sound;drawBell()}me=d.me;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
-    status(d.status);drawMe();if(!has(me)&&!asked){asked=true;showStation(true)}drawChats();drawList(true);drawPeople()},
+    viaPC=d.sound!=null;if(viaPC){sound=d.sound;drawBell()}blocked=d.blocked||[];me=d.me;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
+    status(d.status);drawMe();if(!has(me)&&!asked){asked=true;showStation(true)}drawChats();drawList(true);drawPeople();if(inbox)drawInbox();if(lapse)load(false)},
   status, error,
   sound(v){sound=v;drawBell()},
   me(d){me=d;drawMe();if(!$('#station').hidden)showStation(!(me.own&&!$('#aim').hidden))},
@@ -379,11 +383,14 @@ const on={
     if(i>=0)msgs[i]=m;drawList();if(picked==m.id&&!lapse)showRoute(m,first)}
 };
 // ---- message sound ----
-let viaPC=false,sound=true,lastChime={};try{sound=localStorage.getItem('sound')!='off'}catch{}
-function chime(direct=false){if(viaPC||!sound||Date.now()-(lastChime[direct]||0)<1500)return;lastChime[direct]=Date.now();
+const SOUNDS={all:'All messages',direct:'Direct messages only',off:'Off'};
+let viaPC=false,sound='all',lastChime={};try{const v=localStorage.getItem('sound');if(SOUNDS[v])sound=v}catch{}
+function chime(direct=false){if(viaPC||sound=='off'||(sound=='direct'&&!direct)||Date.now()-(lastChime[direct]||0)<1500)return;lastChime[direct]=Date.now();
   new Audio('/static/'+(direct?'direct':'ping')+'.wav?v=2').play().catch(()=>{})}
-function drawBell(){const b=$('#bell');b.className=sound?'on':'';b.title=sound?'Message sound is on':'Message sound is off';b.setAttribute('aria-pressed',sound)}
-$('#bell').onclick=()=>{if(viaPC)return post({t:'sound',on:!sound});sound=!sound;try{localStorage.setItem('sound',sound?'on':'off')}catch{}drawBell();lastChime={};chime();if(sound)setTimeout(()=>chime(true),1800)};
+function drawBell(){const b=$('#bell');b.className=sound=='off'?'':sound=='direct'?'on dm':'on';b.title='Message sounds: '+SOUNDS[sound].toLowerCase()}
+function setSound(v){closeMenu();if(viaPC)return post({t:'sound',mode:v});sound=v;try{localStorage.setItem('sound',v)}catch{}drawBell();lastChime={};chime(v=='direct');if(v=='all')setTimeout(()=>chime(true),1800)}
+$('#bell').onclick=()=>{const at=$('#bell').getBoundingClientRect();
+  $('#menu').replaceChildren(el('div','label pick','Play a sound for'),...Object.keys(SOUNDS).map(k=>{const b=el('button',sound==k?'chosen':'',SOUNDS[k]);b.onclick=()=>setSound(k);return b}));place(at.left,at.bottom+8)};
 drawBell();
 function connect(){ws=new WebSocket('ws://'+location.host+'/ws');
   ws.onmessage=e=>{const {t,d}=JSON.parse(e.data);on[t](d)};
@@ -408,7 +415,7 @@ function showInbox(v){if(v){if(lapse)showLapse(false);showBook(false);clearRoute
 function drawInbox(){const last={};for(const m of msgs)if(m.chat.startsWith('dm:'))last[m.chat]=m;
   const row=(c,sub,action)=>{const d=el('div','person open'),t=el('span',null,dmName(c)+(unread.has(c)?'  •':''));t.append(el('small',null,sub));d.append(t);d.onclick=()=>{opened.add(c.slice(3));pick(c);$('#text').focus()};return d};
   const chatsDone=Object.values(last).sort((a,b)=>b.time-a.time);
-  const others=Object.values(nodes).filter(n=>n.contact&&(n.type==1||n.type==3)&&!last['dm:'+n.key]).sort((a,b)=>a.name.localeCompare(b.name));
+  const others=Object.values(nodes).filter(n=>n.contact&&!banned(n)&&(n.type==1||n.type==3)&&!last['dm:'+n.key]).sort((a,b)=>a.name.localeCompare(b.name));
   $('#inbox').replaceChildren(el('h3',null,'Conversations'),
     ...(chatsDone.length?chatsDone.map(m=>row(m.chat,(m.mine?'You: ':'')+m.text)):[el('div','empty','No direct messages yet.')]),
     el('h3',null,'Start a new one'),...(others.length?others.map(n=>row('dm:'+n.key,ago(n.heard))):[el('div','empty','Add people on the Contacts tab.')]))}
@@ -432,6 +439,8 @@ function menu(m,x,y){const item=(label,fn,off)=>{const b=el('button',null,label)
   items.push(item('Details',()=>{details(m);place(x,y)}));
   items.push(item('Show path on map',()=>{closeMenu();view(m)}));
   items.push(item('Copy text',()=>{closeMenu();navigator.clipboard.writeText(m.text)}));
+  if(!m.mine){let sure=false;const b=item('Block '+m.sender,()=>{if(!sure){sure=true;b.textContent='Sure? Hide everything from '+m.sender;b.classList.add('chosen0');return}
+    closeMenu();if(picked==m.id){picked=null;clearRoute()}post({t:'block',on:true,name:m.sender,key:m.chat.startsWith('dm:')?m.chat.slice(3):''});if(m.chat==chat&&m.chat.startsWith('dm:')){opened.delete(m.chat.slice(3));showInbox(true)}});items.push(b)}
   $('#menu').replaceChildren(...items);place(x,y)}
 function details(m){const l=el('dl'),add=(k,v)=>l.append(el('dt',null,k),el('dd',null,v));
   const names=h=>h.length?h.map(x=>x.name||'Unknown '+x.hash).join('  →  '):'Direct, no repeaters';

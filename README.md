@@ -5,6 +5,7 @@
 <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-c9a45c?style=flat-square&labelColor=141311" alt="Windows 10 and 11">
 <img src="https://img.shields.io/badge/Python-3.12-c9a45c?style=flat-square&labelColor=141311" alt="Python 3.12">
 <img src="https://img.shields.io/badge/radio-MeshCore%20companion-c9a45c?style=flat-square&labelColor=141311" alt="MeshCore companion radio">
+<img src="https://img.shields.io/badge/licence-MIT-c9a45c?style=flat-square&labelColor=141311" alt="MIT licence">
 </p>
 
 ![A day of mesh traffic replayed as glowing routes on a night map](docs/timelapse.jpg)
@@ -29,9 +30,17 @@ Click a message to see which repeaters carried it, how far each hop was and the 
 
 ### Channels and direct messages
 
-Read and reply to channels and people in one window. Your own messages show how many repeats were heard, or when a direct message was delivered. Each kind has its own sound, and the bell turns both on or off.
+Read and reply to channels and people in one window. Your own messages show how many repeats were heard, or when a direct message was delivered. Right-click a message to reply, copy it or see its details.
+
+Channel and direct messages have different sounds. Click the bell to choose **All messages**, **Direct messages only** or **Off**.
 
 ![A direct message conversation with its signal path](docs/direct.jpg)
+
+### Block people
+
+Right-click a message and choose **Block** to hide everything from that person, with no sound, including on the Kindle page. To undo it, open **Contacts** and scroll down to **Blocked**.
+
+Channel messages only carry a name, so someone who changes theirs could get around a channel block. Direct messages are matched to their radio, so a new name doesn't help there. Blocking only affects what you see: your radio still receives the messages.
 
 ### A proper night map
 
@@ -111,6 +120,7 @@ There's no account and no tracking. These stay in the MeshReplay folder on your 
 | `history.json` | Messages and contacts |
 | `packets.jsonl` | Every packet heard, for the time-lapse |
 | `station.json` | Your location, if you set one |
+| `blocked.json` | People you've blocked |
 | `kindle_pin.json` | Your Kindle PIN |
 
 The app does go online to fetch map pieces, so the map services can see which areas you look at. Messages you send go out over the mesh as normal.
@@ -121,7 +131,7 @@ The app does go online to fetch map pieces, so the map services can see which ar
 |---|---|
 | Nothing opens | Run `Start MeshReplay.bat`, which shows any error |
 | It can't find the radio | Disconnect your phone from the radio, and check it's paired in Windows |
-| No sound | Check the bell is on, then check **System sounds** in the Windows volume mixer |
+| No sound | Click the bell and check it isn't set to **Off**, then check **System sounds** in the Windows volume mixer |
 | The Kindle page won't load | Check both are on the same Wi-Fi and that Python is allowed through the firewall on private networks |
 | Recording has gaps | It only records while it's open and the PC is awake |
 
@@ -133,3 +143,7 @@ The app does go online to fetch map pieces, so the map services can see which ar
 - Radio connection by the [meshcore](https://pypi.org/project/meshcore/) Python library
 
 MeshReplay is an independent hobby project and isn't an official MeshCore app.
+
+## Licence
+
+[MIT](LICENSE). You're free to use, change and share it, as long as you keep the licence notice. The map libraries keep their own licences.
