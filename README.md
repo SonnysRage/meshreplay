@@ -1,51 +1,135 @@
-# MeshReplay
+<p align="center"><img src="static/logo.png" width="120" alt="MeshReplay logo"></p>
+<h1 align="center">MeshReplay</h1>
+<p align="center"><b>See where your mesh messages really went.</b><br>A Windows desktop app for MeshCore companion radios.</p>
+<p align="center">
+<img src="https://img.shields.io/badge/Windows-10%20%2F%2011-c9a45c?style=flat-square&labelColor=141311" alt="Windows 10 and 11">
+<img src="https://img.shields.io/badge/Python-3.12-c9a45c?style=flat-square&labelColor=141311" alt="Python 3.12">
+<img src="https://img.shields.io/badge/radio-MeshCore%20companion-c9a45c?style=flat-square&labelColor=141311" alt="MeshCore companion radio">
+</p>
 
-A Windows desktop app for a MeshCore companion radio. It records what the radio hears, shows the route each message took on a map, and replays the traffic as a time-lapse.
+![A day of mesh traffic replayed as glowing routes on a night map](docs/timelapse.jpg)
+
+MeshReplay connects to your radio over Bluetooth and records what it hears. It draws the route each message took from repeater to repeater, and lets you play back the last hour, day, week or month. You can send messages from it too.
+
+*Every screenshot uses the built-in demo. The people, relays and messages are made up.*
+
+[Features](#features) · [Get started](#get-started) · [Kindle page](#kindle-page) · [Offline map](#offline-map) · [Privacy](#privacy) · [Fixes](#if-something-goes-wrong)
 
 ## Features
 
-- Channel and direct messages, with contacts you can add and remove
-- Night-style map with contour lines, an MGRS grid and live grid references
-- Signal paths showing which repeaters carried a message
-- Time-lapse of everything heard over the last hour, day, week or month
-- Message sounds, with a different one for direct messages and an on/off switch
-- A simple black-and-white page for reading and sending from an old Kindle on the same Wi-Fi, protected by a PIN
+### Follow a message across the map
 
-## Setup
+Click a message to see which repeaters carried it, how far each hop was and the total distance. A dashed line means a repeater on the way hasn't shared its position.
 
-1. Install Python 3.12.
-2. In this folder, run `pip install -r requirements.txt`.
-3. Pair the radio in Windows Bluetooth settings, and disconnect it from your phone.
-4. Double-click `MeshReplay.pyw`. If nothing happens, use `Start MeshReplay.bat` to see any errors.
+![A message traced through three relays to your station](docs/path.jpg)
 
-## Your name and location
+### Replay the traffic
 
-The first time you open MeshReplay, it asks for your location: move the map until the ring is over where you are, then press **Use this spot**. If your radio reports its own position, that is used instead.
+**Time-lapse** plays back every packet your radio recorded. Busier links glow brighter, and the busiest repeaters are listed underneath.
 
-Your name comes from your radio. To change it, open **Contacts > Set my name and location**. This renames the radio itself.
+### Channels and direct messages
 
-## Other ways to run it
+Read and reply to channels and people in one window. Your own messages show how many repeats were heard, or when a direct message was delivered. Each kind has its own sound, and the bell turns both on or off.
 
-To try it without a radio, run `python app.py --demo`.
+![A direct message conversation with its signal path](docs/direct.jpg)
 
-For a radio with USB companion firmware, run `python app.py --port COM5`, using your own port.
+### A proper night map
 
-## Offline map
+- Hill shading, contour lines and railways
+- MGRS grid that changes from 100 km to 10 km to 1 km squares as you zoom in
+- Live 8-figure grid reference under your mouse
+- Tilt and turn in 3D, with place names and roads kept quiet
 
-Map pieces are saved as you look around. To save a whole area in advance:
+| Marker | Meaning |
+|:---:|---|
+| ▲ | Repeater |
+| ● | Person |
+| ◆ | Room server |
+| Logo in a gold ring | You |
 
-    python offline.py --lat YOUR_LATITUDE --lon YOUR_LONGITUDE --km 50
+## Get started
+
+**You need** Windows 10 or 11, Python 3.12, and a radio running MeshCore **companion** firmware. Other Python 3 versions may work but haven't been tested.
+
+1. **Download it.** Press the green **Code** button, choose **Download ZIP** and unzip it.
+2. **Install the parts.** Open a terminal in that folder and run:
+   ```
+   pip install -r requirements.txt
+   ```
+3. **Pair your radio** in Windows Bluetooth settings, and disconnect it from your phone. It can only talk to one at a time.
+4. **Open MeshReplay** by double-clicking `MeshReplay.pyw`.
+
+No radio yet? Try the demo:
+
+```
+python app.py --demo
+```
+
+### Set your name and location
+
+The first time it opens, move the map until the ring is over where you are, then press **Use this spot**. If your radio reports its own position, that is used instead.
+
+Your name comes from your radio. You can change it here or later under **Contacts > Set my name and location**. This renames the radio itself.
+
+![Choosing your location with the ring on the map](docs/setup.jpg)
+
+### Other ways to connect
+
+| Command | Use it when |
+|---|---|
+| `python app.py --port COM5` | your radio has USB companion firmware (use your own port) |
+| `python app.py --name MyRadio` | you have more than one radio nearby |
 
 ## Kindle page
 
-Open **Contacts** in MeshReplay to see the address and PIN, then type the address into the Kindle's web browser. MeshReplay must be running. The page uses plain HTTP, so only use it on a home network you trust.
+Turn an old Kindle into a message screen. It's plain black and white, checks for new messages every 15 seconds and has one-tap replies.
 
-## Private files
+![Reading and writing messages on a Kindle](docs/kindle.png)
 
-Messages, contacts, the packet log, your location and the Kindle PIN are stored in this folder. `.gitignore` keeps them out of GitHub.
+1. Put the Kindle on the same Wi-Fi as your PC and keep MeshReplay open.
+2. In MeshReplay, open **Contacts** to find the address and PIN.
+3. Type the address into the Kindle's web browser, then enter the PIN.
+
+If Windows Firewall asks, allow Python on **private networks** only. The page isn't encrypted, so use it only on a home network you trust.
+
+## Offline map
+
+The map saves each piece as you look at it. To save a whole area before you lose your connection:
+
+```
+python offline.py --lat YOUR_LATITUDE --lon YOUR_LONGITUDE --km 50
+```
+
+A big area can take a while and use a lot of disk space.
+
+## Privacy
+
+There's no account and no tracking. These stay in the MeshReplay folder on your PC, and `.gitignore` keeps them out of GitHub:
+
+| File | What's in it |
+|---|---|
+| `history.json` | Messages and contacts |
+| `packets.jsonl` | Every packet heard, for the time-lapse |
+| `station.json` | Your location, if you set one |
+| `kindle_pin.json` | Your Kindle PIN |
+
+The app does go online to fetch map pieces, so the map services can see which areas you look at. Messages you send go out over the mesh as normal.
+
+## If something goes wrong
+
+| Problem | Try this |
+|---|---|
+| Nothing opens | Run `Start MeshReplay.bat`, which shows any error |
+| It can't find the radio | Disconnect your phone from the radio, and check it's paired in Windows |
+| No sound | Check the bell is on, then check **System sounds** in the Windows volume mixer |
+| The Kindle page won't load | Check both are on the same Wi-Fi and that Python is allowed through the firewall on private networks |
+| Recording has gaps | It only records while it's open and the PC is awake |
 
 ## Credits
 
-- Map drawing: MapLibre GL JS and maplibre-contour (see `licences`)
-- Map data: OpenFreeMap, OpenMapTiles and OpenStreetMap contributors
-- Terrain: Mapzen / AWS
+- Map drawing by [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) and [maplibre-contour](https://github.com/onthegomap/maplibre-contour), with their licences in [`licences`](licences)
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, served by [OpenFreeMap](https://openfreemap.org) using [OpenMapTiles](https://openmaptiles.org)
+- Terrain from Mapzen and AWS
+- Radio connection by the [meshcore](https://pypi.org/project/meshcore/) Python library
+
+MeshReplay is an independent hobby project and isn't an official MeshCore app.

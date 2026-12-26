@@ -1,25 +1,46 @@
-"""Made-up mesh, fed through the same code a real radio uses."""
+"""Made-up mesh, fed through the same code a real radio uses. The people, relays and messages are invented."""
 
 
 async def load(hub):
-    import random, time, sys
+    import json, random, sys, time
     app = sys.modules["__main__"]
     random.seed(4)
-    paths = ["11", "2211", "332211", "44", "3322", "99" "11", "3311"]
     now = int(time.time())
-    app.LOG.write_text("".join(__import__("json").dumps(
-        {"t": now - 3600 + i * 30, "k": 5, "n": len(p) // 2, "p": p, "s": 1, "snr": 5, "text": "Demo Friend: test %d" % i}) + "\n"
-        for i, p in enumerate(random.choice(paths) for _ in range(120))))
     hub.status = "Demo - made-up data"
-    hub.me = {"name": "Demo Station", "key": "aa" + "0" * 62, "lat": 52.206, "lon": 0.123}
+    hub.me = {"name": "Demo Station", "key": "aa" + "0" * 62, "lat": 53.094, "lon": -3.913}
     hub.channels = {"0": "Public", "1": "#test"}
     for key, name, kind, lat, lon in [
-        ("11", "Demo Hill repeater", 2, 52.250, 0.165), ("22", "Demo Moor repeater", 2, 52.345, 0.195),
-        ("33", "Demo Peak repeater", 2, 52.455, 0.205), ("44", "Demo Town repeater", 2, 52.120, -0.025),
-        ("55", "Demo Friend", 1, 52.543, 0.201)]:
+        ("11", "Summit Relay", 2, 53.068, -4.076), ("22", "Ridge Relay", 2, 53.128, -3.985),
+        ("33", "Coast Relay", 2, 53.270, -3.830), ("44", "Forest Relay", 2, 53.050, -3.730),
+        ("55", "Harbour Relay", 2, 53.140, -4.270), ("66", "Island Relay", 2, 53.255, -4.310),
+        ("77", "Headland Relay", 2, 53.333, -3.850), ("88", "Moor Relay", 2, 53.090, -3.560),
+        ("bb", "Quarry Relay", 2, 52.990, -3.940), ("cc", "Bay Relay", 2, 52.930, -4.130),
+        ("dd", "Valley Relay", 2, 53.190, -3.420), ("ee", "Lake Relay", 2, 52.910, -3.600),
+        ("a1", "Alex", 1, 53.310, -3.740), ("b2", "Sam", 1, 53.200, -4.330), ("c3", "Morgan", 1, 52.880, -4.210),
+        ("d4", "Notice board", 3, 53.225, -4.130)]:
         await hub.add_node(key + "0" * 62, name, kind, lat, lon, True)
-    await hub.on_channel({"channel_idx": 0, "text": "Demo Walker: morning all", "path_len": 1, "path": "44", "SNR": 6.5})
-    await hub.on_channel({"channel_idx": 0, "text": "Demo Friend: hello, how is the signal?",
-                          "path_len": 4, "path": "33229911", "SNR": -4.25})
-    await hub.add_message(chat="ch:0", sender="Demo Station", text="Loud and clear here", mine=True,
-                          state="sent", repeats=[hub.resolve("11", 1)])
+
+    # a day of traffic for the time-lapse
+    routes = [("Alex", "3322"), ("Alex", "773322"), ("Sam", "665511"), ("Sam", "5511"), ("Morgan", "ccbb"),
+              ("Morgan", "ccbb11"), ("Alex", "dd8844"), ("Morgan", "ee44"), ("Sam", "66553322"), ("Alex", "3322")]
+    lines = []
+    for i in range(240):
+        who, path = random.choice(routes)
+        lines.append(json.dumps({"t": now - 82800 + i * 340, "k": 5, "n": len(path) // 2, "p": path, "s": 1,
+                                 "snr": round(random.uniform(-9, 9), 2), "text": f"{who}: test {i}"}))
+    app.LOG.write_text("\n".join(lines) + "\n")
+
+    hear = lambda text, path, snr, ch=0: hub.on_channel(
+        {"channel_idx": ch, "text": text, "path_len": len(path) // 2, "path": path, "SNR": snr})
+    await hear("Sam: Morning all, clear skies over here", "665511", 4.5)
+    await hear("Morgan: Anyone else getting the new relay by the bay?", "ccbb99", -2.25)
+    await hub.add_message(chat="ch:0", sender="Demo Station", text="Loud and clear here", mine=True, state="sent",
+                          repeats=[hub.resolve("22", 1), hub.resolve("11", 1), hub.resolve("2233", 1)])
+    await hear("Test: one two", "44", 8, 1)
+    alex = "dm:a1" + "0" * 62
+    await hub.add_message(chat=alex, sender="Alex", text="Heading up at two, want to come?", mine=False, hops=2, snr=5.5,
+                          path=hub.resolve("3322", 1), origin=[53.310, -3.740])
+    await hub.add_message(chat=alex, sender="Demo Station", text="Yes, see you at the car park", mine=True, state="delivered")
+    await hear("Alex: Signal is great from the headland today", "773322", 6.75)
+    for m, ago in zip(hub.messages, (5400, 4100, 3900, 3000, 1500, 1320, 240)):
+        m["time"] = now - ago
