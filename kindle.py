@@ -1,5 +1,5 @@
-"""A plain black-and-white page for an old Kindle on the home Wi-Fi: read and send messages, nothing else.
-It runs on its own port with a PIN. The full MeshReplay window stays reachable only from this PC."""
+"""The home Wi-Fi port, protected by a PIN. It has two things on it:
+a plain black-and-white page for an old Kindle, and the full window (/app) for the Android app."""
 import hashlib, hmac, ipaddress, json, secrets, socket, time
 from html import escape
 from pathlib import Path
@@ -93,27 +93,46 @@ def make_app(hub):
             raise web.HTTPForbidden()
         if not (ip.is_private or ip.is_loopback):
             raise web.HTTPForbidden()
-        if request.path != "/pin" and not hmac.compare_digest(request.cookies.get("k", ""), session):
-            if request.path == "/v":
+        if request.path not in ("/pin", "/hello", "/login") and not hmac.compare_digest(request.cookies.get("k", ""), session):
+            if request.path in ("/v", "/ws", "/log"):
                 raise web.HTTPForbidden()
             raise web.HTTPFound("/pin")
         return await handler(request)
 
+    async def check_pin(request):
+        """200 if the PIN is right, 403 if wrong, 429 if there have been too many wrong tries."""
+        now = time.monotonic()
+        wrong[:] = [t for t in wrong if now - t < 600]
+        given = str((await request.post()).get("pin", "")).strip()
+        if len(wrong) >= 5:
+            return 429
+        if hmac.compare_digest(given.encode(), keys["pin"].encode()):
+            wrong.clear()
+            return 200
+        wrong.append(now)
+        return 403
+
+    async def hello(request):
+        """Lets the phone app find this PC, and prove it is the same one before handing over its key."""
+        n = request.query.get("n", "")[:64]
+        proof = hmac.new(session.encode(), b"hello" + n.encode(), hashlib.sha256).hexdigest()
+        return web.Response(text="MeshReplay " + proof, headers={"Cache-Control": "no-store"})
+
+    async def login(request):
+        code = await check_pin(request)
+        return web.Response(status=code, text=session if code == 200 else "", headers={"Cache-Control": "no-store"})
+
     async def pin(request):
         note = ""
         if request.method == "POST":
-            now = time.monotonic()
-            wrong[:] = [t for t in wrong if now - t < 600]
-            given = str((await request.post()).get("pin", "")).strip()
-            if len(wrong) >= 5:
+            code = await check_pin(request)
+            if code == 429:
                 note = "Too many wrong tries. Wait 10 minutes."
-            elif hmac.compare_digest(given.encode(), keys["pin"].encode()):
-                wrong.clear()
+            elif code == 200:
                 r = web.HTTPFound("/")
                 r.set_cookie("k", session, max_age=60 * 60 * 24 * 365, httponly=True)
                 raise r
             else:
-                wrong.append(now)
                 note = "That PIN is not right."
         return page("MeshReplay", '<div class="top">MESHREPLAY</div><div class="pad">'
                     + (f'<div class="note">{note}</div>' if note else "")
@@ -209,6 +228,9 @@ def make_app(hub):
 
     app = web.Application(middlewares=[guard], client_max_size=8192)
     app.router.add_route("*", "/pin", pin)
+    app.router.add_get("/hello", hello)
+    app.router.add_post("/login", login)
+    hub.share(app)                              # /app and what it needs
     app.router.add_get("/", home)
     app.router.add_get("/people", people)
     app.router.add_get("/chat", chat)

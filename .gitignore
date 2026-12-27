@@ -12,3 +12,7 @@ demo_*.json*
 # Downloaded map pieces (fetched again when needed)
 maps/
 __pycache__/
+
+# Android signing key and build leftovers
+*.keystore
+android/build/

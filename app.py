@@ -543,7 +543,8 @@ def make_app(hub):
         return web.FileResponse(HERE / "static" / "index.html")
 
     async def socket(request):
-        if request.headers.get("Origin") not in ORIGINS:   # stop other web pages driving the radio
+        allowed = ORIGINS if request.app is app else {f"http://{request.host}"}
+        if request.headers.get("Origin") not in allowed:   # stop other web pages driving the radio
             raise web.HTTPForbidden()
         if hub.quitting:
             raise web.HTTPServiceUnavailable()
@@ -601,6 +602,16 @@ def make_app(hub):
     app.router.add_get("/ws", socket)
     app.router.add_static("/static", HERE / "static")
     offline.add_routes(app)
+
+    def share(other):
+        """Lend the full window to the home Wi-Fi port, for the phone app. That port checks the PIN first."""
+        other.router.add_get("/app", index)
+        other.router.add_get("/ws", socket)
+        other.router.add_get("/log", log)
+        other.router.add_static("/static", HERE / "static")
+        offline.add_routes(other)
+
+    hub.share = share
     return app
 
 

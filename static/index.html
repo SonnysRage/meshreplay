@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>MeshReplay</title><link rel="icon" type="image/png" sizes="256x256" href="/static/logo.png?v=3">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>const PHONE=location.pathname=="/app";if(PHONE)document.documentElement.className="phone"</script>
 <link rel="stylesheet" href="/static/maplibre-gl.css"><script src="/static/maplibre-gl.js"></script><script src="/static/maplibre-contour.js"></script>
 <style>
 :root{--ink:#0c0b0a;--glass:rgba(21,20,18,.94);--hair:rgba(176,112,88,.24);--ivory:#ece7dd;--mute:#98938a;--gold:#b07058;--yel:#c9a45c;--copper:#a8a296;
@@ -132,6 +133,26 @@ aside.card,#menu.card{overflow-x:hidden}aside.card{overflow:hidden}
 #aim{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #ffd65c;border-radius:50%;box-shadow:0 0 0 2px rgba(5,5,4,.8),inset 0 0 0 2px rgba(5,5,4,.6);z-index:460;pointer-events:none}
 #aim:after{content:'';position:absolute;left:12px;top:12px;width:6px;height:6px;border-radius:50%;background:#ffd65c}@media(max-width:900px){#station{margin-left:0}}
 #mgrs{min-width:172px;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--yel)}
+/* ---- phone app ---- */
+#tomap,#tolist{display:none}
+.phone body{height:100dvh;background:linear-gradient(160deg,#1d1a16,#0f0e0c 60%);-webkit-tap-highlight-color:transparent}
+.phone .card{backdrop-filter:none!important;background:rgba(30,28,24,.95)!important}
+.phone aside.card{left:0;right:0;top:0;bottom:0;width:auto;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+.phone:not(.onmap) :is(#map,.veil,#fx,#tip,#readout,#route,#play,#aim){visibility:hidden}
+.phone.onmap aside.card{display:none}
+.phone header{padding:12px 14px 8px}.phone #logo{width:46px;height:46px}.phone h1{font-size:17px;letter-spacing:.1em!important}.phone #status{font-size:12px;line-height:1.3}
+.phone #bell{width:44px;height:44px}.phone #bell svg{width:22px;height:22px}
+.phone #tomap{display:block;flex:none;height:44px;font-size:13px;letter-spacing:.06em}
+.phone.onmap #tolist{display:block;position:fixed;z-index:520;left:10px;top:10px;height:44px;padding:0 16px;font-size:13px;letter-spacing:.06em;color:var(--yel)}
+.phone #tabs button{min-height:44px;font-size:13px!important}.phone #tabs{gap:2px 16px!important;padding:0 14px!important}
+.phone .msg{padding:12px 14px;grid-template-columns:42px 1fr;gap:10px;animation:none}.phone .body{font-size:16px;font-weight:400}.phone .who{font-size:13px}.phone .meta{font-size:12px}
+.phone .person{padding:10px 14px;font-size:15px}.phone .person small{font-size:12px}.phone .btn{min-height:44px;font-size:12px;letter-spacing:.06em}.phone .tools{padding:12px 14px}
+.phone :is(#people,#inbox) h3{padding:16px 14px 6px;font-size:12px;letter-spacing:.12em}.phone .back{min-height:44px;font-size:14px;padding:10px 14px}
+.phone :is(#text,.tools input,#station input){font-size:16px}.phone form{padding:10px 14px}.phone form button{width:46px;height:46px}.phone #menu button{padding:13px 18px;font-size:16px}
+.phone #kindle{display:none}.phone #readout{top:10px;right:10px}.phone #readout div{display:none}.phone #readout div:last-child{display:block;border:0;padding:4px 14px}.phone #mgrs{font-size:15px;min-width:0}
+.phone .maplibregl-ctrl-top-right{top:66px}.phone .maplibregl-ctrl-group button{width:44px;height:44px}
+.phone :is(#route,#play){left:10px;right:10px;bottom:10px;padding:12px 14px}.phone #route{max-height:42vh}.phone #play .row{gap:5px}.phone #play .btn{padding:7px 7px;letter-spacing:.02em}.phone .person span.btn{display:flex;align-items:center}.phone #clock{flex-basis:100%;text-align:left;font-size:18px}
+.phone #play input[type=range]{height:36px;margin:4px 0}.phone #now{white-space:normal}.phone .label{font-size:11px;letter-spacing:.12em}
 </style>
 </head><body>
 <div id="map"></div><div class="veil"></div><canvas id="fx"></canvas><div id="tip" class="card"></div>
@@ -139,7 +160,7 @@ aside.card,#menu.card{overflow-x:hidden}aside.card{overflow:hidden}
  <header>
   <img id="logo" src="/static/logo.png" alt="">
   <div><h1>MESHREPLAY</h1><div id="status"><i></i><span>Starting</span></div></div>
-  <button id="bell" type="button" aria-label="Message sound"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/><path class="off" d="M4 3.5l16 17"/><circle class="one" cx="18" cy="6" r="3.6"/></svg></button>
+  <button id="tomap" class="btn" type="button" style="margin-left:auto">Map</button><button id="bell" type="button" aria-label="Message sound"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/><path class="off" d="M4 3.5l16 17"/><circle class="one" cx="18" cy="6" r="3.6"/></svg></button>
  </header>
  <nav id="tabs"></nav>
  <div id="list"></div>
@@ -147,13 +168,14 @@ aside.card,#menu.card{overflow-x:hidden}aside.card{overflow:hidden}
  <div id="people" hidden><div class="tools"><input id="link" placeholder="Paste a contact link or public key" autocomplete="off"><button class="btn" id="addlink">Add</button><button class="btn wide" id="advert">Announce me to the mesh</button><button class="btn wide" id="setup">Set my name and location</button><div id="kindle" class="wide" hidden></div></div><div id="names"></div></div>
  <form id="form"><input id="text" maxlength="130" placeholder="Transmit a message" autocomplete="off"><span id="count">130</span><button title="Send">&#8593;</button></form>
 </aside>
+<button id="tolist" class="card" type="button">&lsaquo; Messages</button>
 <div id="readout" class="card"></div>
 <div id="route" class="card"></div>
 <div id="menu" class="card"></div>
 <div id="play" class="card">
  <div class="row"><button class="btn" id="go">Play</button><button class="btn" id="speed">1x</button>
   <button class="btn range" data-h="1">Hour</button><button class="btn range on" data-h="24">Day</button><button class="btn range" data-h="168">Week</button><button class="btn range" data-h="720">Month</button>
-  <div id="clock">--</div></div>
+  <button class="btn" id="links">Main links</button><div id="clock">--</div></div>
  <input type="range" id="seek" min="0" max="1000" value="0">
  <div id="now"></div><div id="busy"></div>
 </div>
@@ -272,11 +294,15 @@ function unit(p,kind,hot,t,seed,still){const {x,y}=p,mine=kind=='me';
   if(mine){const R=15;g.fillStyle='rgba(5,5,4,.9)';g.beginPath();g.arc(x,y,R+3.5,0,7);g.fill();g.fillStyle='#ffd65c';g.beginPath();g.arc(x,y,R+1.8,0,7);g.fill();
     if(face.complete&&face.naturalWidth){g.save();g.beginPath();g.arc(x,y,R,0,7);g.clip();g.imageSmoothingQuality='high';g.drawImage(face,x-R,y-R,R*2,R*2);g.restore()}return}
   const r=hot?8:5.6;g.lineJoin='round';shape(kind,x,y,r);g.strokeStyle='rgba(14,16,9,.9)';g.lineWidth=3.4;g.stroke();g.fillStyle=hot?'#ffb03a':MARK[kind];g.fill()}
-function arcPoint(a,b,f){const lift=Math.min(170,Math.hypot(b.x-a.x,b.y-a.y)*.34);
+let bow=.34;   // how high the arcs rise
+function arcPoint(a,b,f){const lift=Math.min(170,Math.hypot(b.x-a.x,b.y-a.y)*bow);
   return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f-Math.sin(Math.PI*f)*lift}}
-function stroke(a,b,from,to,width,color){g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.beginPath();
+function stroke(a,b,from,to,width,color,g=fx.getContext('2d')){g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.beginPath();
   for(let i=0;i<=40;i++){const q=arcPoint(a,b,from+(to-from)*i/40);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.stroke()}
-function frame(t){requestAnimationFrame(frame);g.clearRect(0,0,innerWidth,innerHeight);if(!ready)return;
+const onMap=()=>!PHONE||document.documentElement.classList.contains('onmap');
+function setMap(v){if(!PHONE)return;document.documentElement.classList.toggle('onmap',v);closeMenu();$('#tip').style.display='none';if(v)map.resize()}
+$('#tomap').onclick=()=>setMap(true);$('#tolist').onclick=()=>{if(lapse)showLapse(false);showStation(false);setMap(false);unread.delete(chat);drawChats();drawList(true)};
+function frame(t){requestAnimationFrame(frame);if(!onMap())return;g.clearRect(0,0,innerWidth,innerHeight);if(!ready)return;
   if(orbit&&!calm&&!map.isMoving())map.setBearing(map.getBearing()+.025);
   g.globalCompositeOperation='source-over';
   let i=0;for(const n of Object.values(nodes))if(has(n))unit(P([n.lat,n.lon]),n.type==2?'repeater':n.type==3?'room':'person',false,t,(i++*.17)%1);
@@ -297,9 +323,11 @@ function frame(t){requestAnimationFrame(frame);g.clearRect(0,0,innerWidth,innerH
     for(const line of route)for(const s of line.stops){const p=P(s.ll);g.lineWidth=3;g.strokeStyle='rgba(12,11,10,.9)';const down=s.name=='You'?35:27;g.strokeText(s.name,p.x,p.y+down);g.fillStyle='#ece7dd';g.fillText(s.name,p.x,p.y+down)}
     if(has(me))unit(P([me.lat,me.lon]),'me',true,t,0,true)}}
 requestAnimationFrame(frame);
-map.on('mousemove',e=>{cursor=gridRef(e.lngLat.lat,e.lngLat.lng);const at=$('#mgrs');if(at)at.textContent=cursor;const tip=$('#tip');let best=null,d=14;
+if(PHONE)map.on('move',()=>{const c=map.getCenter(),at=$('#mgrs');cursor=gridRef(c.lat,c.lng);if(at)at.textContent=cursor;$('#tip').style.display='none'});
+map.on(PHONE?'click':'mousemove',e=>{if(!PHONE){cursor=gridRef(e.lngLat.lat,e.lngLat.lng);const at=$('#mgrs');if(at)at.textContent=cursor}const tip=$('#tip');let best=null,d=PHONE?28:14;
   for(const n of Object.values(nodes))if(has(n)){const p=P([n.lat,n.lon]),x=Math.hypot(p.x-e.point.x,p.y-e.point.y);if(x<d){d=x;best=n}}
-  tip.style.display=best?'block':'none';if(best){tip.textContent=best.name+(has(me)?'  ·  '+short(km([me.lat,me.lon],[best.lat,best.lon]))+' km':'')+'  ·  '+gridRef(best.lat,best.lon);tip.style.left=e.point.x+14+'px';tip.style.top=e.point.y-30+'px'}});
+  if(lapse){const f=best?[best.lat,best.lon]:null;if(String(f)!=String(focus)){focus=f;info()}}
+  tip.style.display=best?'block':'none';if(best){tip.textContent=best.name+(has(me)?'  ·  '+short(km([me.lat,me.lon],[best.lat,best.lon]))+' km':'')+'  ·  '+gridRef(best.lat,best.lon);tip.style.left=(PHONE?Math.max(8,Math.min(e.point.x+14,innerWidth-tip.offsetWidth-8)):e.point.x+14)+'px';tip.style.top=e.point.y-30+'px'}});
 function chats(){const out={};for(const i in channels)out['ch:'+i]=channels[i];
   for(const k of opened)if(nodes[k])out['dm:'+k]=nodes[k].name+' (direct)';
   for(const m of msgs)if(!out[m.chat])out[m.chat]=m.chat.startsWith('dm:')?m.sender+' (direct)':'Channel '+m.chat.slice(3);
@@ -311,8 +339,9 @@ function pick(v){if(lapse)showLapse(false);inbox=false;$('#inbox').hidden=true;u
 function drawChats(){const all=chats();if(!chose||!all[chat])chat=Object.keys(all).find(k=>k.startsWith('ch:'))||Object.keys(all)[0]||'ch:0';
   const people=el('button','add'+(book?' on':''),'Contacts');people.onclick=()=>showBook(!book);
   const tl=el('button','tl'+(lapse?' on':''),'Time-lapse');tl.onclick=()=>showLapse(!lapse);
-  const dm=el('button',!book&&!lapse&&(inbox||chat.startsWith('dm:'))?'on':'','Direct'+(unread.size?' ('+unread.size+')':''));dm.onclick=()=>showInbox(true);
-  $('#tabs').replaceChildren(tl,...Object.entries(all).filter(([v])=>v.startsWith('ch:')).map(([v,t])=>{const o=el('button',v==chat&&!book&&!lapse&&!inbox?'on':'',t);o.onclick=()=>pick(v);return o}),dm,people)}
+  const dms=[...unread].filter(c=>c.startsWith('dm:')).length;
+  const dm=el('button',!book&&!lapse&&(inbox||chat.startsWith('dm:'))?'on':'','Direct'+(dms?' ('+dms+')':''));dm.onclick=()=>showInbox(true);
+  $('#tabs').replaceChildren(tl,...Object.entries(all).filter(([v])=>v.startsWith('ch:')).map(([v,t])=>{const o=el('button',v==chat&&!book&&!lapse&&!inbox?'on':'',t+(unread.has(v)?' •':''));o.onclick=()=>pick(v);return o}),dm,people)}
 const ago=t=>{if(!t)return 'not heard lately';const m=Math.floor((Date.now()/1000-t)/60);return m<1?'heard just now':m<60?'heard '+m+' min ago':m<1440?'heard '+Math.floor(m/60)+' h ago':'heard '+Math.floor(m/1440)+' d ago'};
 function drawPeople(){if(!book)return;const all=Object.values(nodes).filter(n=>!banned(n)),by=(a,b)=>(b.heard||0)-(a.heard||0)||a.name.localeCompare(b.name);
   const mine=all.filter(n=>n.contact&&(n.type==1||n.type==3)).sort((a,b)=>a.name.localeCompare(b.name)),near=all.filter(n=>!n.contact&&(n.type==1||n.type==3)).sort(by);
@@ -366,21 +395,22 @@ function showRoute(m,fit){clearRoute();const box=$('#route');box.replaceChildren
 function status(t){const s=$('#status');s.lastChild.textContent=t;s.className=/^(Connected|Demo)/.test(t)?'ok':''}
 function error(t){const e=$('#err');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
 const on={
-  all(d){if(build&&d.build!=build)return location.reload();build=d.build;const k=d.kindle,kb=$('#kindle');kb.hidden=!k;if(k)kb.replaceChildren(el('span','label','Kindle page'),el('b',null,k.ip?'http://'+k.ip+':'+k.port:'Connect this PC to your network'),el('small',null,'PIN '+k.pin));
-    viaPC=d.sound!=null;if(viaPC){sound=d.sound;drawBell()}blocked=d.blocked||[];me=d.me;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
+  all(d){if(build&&d.build!=build)return location.reload();build=d.build;const k=d.kindle,kb=$('#kindle');kb.hidden=!k;if(k)kb.replaceChildren(el('span','label','Phone app and Kindle'),el('b',null,k.ip?'http://'+k.ip+':'+k.port:'Connect this PC to your network'),el('small',null,'PIN '+k.pin));
+    viaPC=!PHONE&&d.sound!=null;if(viaPC){sound=d.sound;drawBell()}blocked=d.blocked||[];me=d.me;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
     status(d.status);drawMe();if(!has(me)&&!asked){asked=true;showStation(true)}drawChats();drawList(true);drawPeople();if(inbox)drawInbox();if(lapse)load(false)},
   status, error,
-  sound(v){sound=v;drawBell()},
+  sound(v){if(PHONE)return;sound=v;drawBell()},
   me(d){me=d;drawMe();if(!$('#station').hidden)showStation(!(me.own&&!$('#aim').hidden))},
   channels(d){channels=d;drawChats();drawList()},
   node(n){const fresh=!nodes[n.key]||nodes[n.key].name!=n.name||nodes[n.key].contact!=n.contact;nodes[n.key]=n;drawNode(n);if(fresh){drawChats();drawPeople()}},
   note(t){error(t);$('#link').value=''},
-  message(m){msgs.push(m);if(!m.mine)chime(m.chat.startsWith('dm:'));const live=!lapse&&!inbox&&(m.mine||!!m.path);
+  message(m){msgs.push(m);if(!m.mine)chime(m.chat.startsWith('dm:'));const live=!lapse&&!inbox&&(PHONE?onMap()&&!!m.path:m.mine||!!m.path);
+    if(PHONE&&!m.mine&&m.chat.startsWith('ch:')&&(m.chat!=chat||inbox||book||onMap()))unread.add(m.chat);
     if(!m.mine&&m.chat.startsWith('dm:')&&(m.chat!=chat||inbox||book||lapse))unread.add(m.chat);
-    if(live){picked=m.id;if(!book&&!$('#text').value){chat=m.chat;chose=true;unread.delete(chat)}}
+    if(live){picked=m.id;if(!PHONE&&!book&&!$('#text').value){chat=m.chat;chose=true;unread.delete(chat)}}
     drawChats();drawList(m.mine||m.chat==chat);if(inbox)drawInbox();if(live)showRoute(m,true)},
   update(m){const i=msgs.findIndex(x=>x.id==m.id),first=i>=0&&m.mine&&m.repeats.length==1&&!msgs[i].repeats.length;
-    if(i>=0)msgs[i]=m;drawList();if(picked==m.id&&!lapse)showRoute(m,first)}
+    if(i>=0)msgs[i]=m;drawList();if(picked==m.id&&!lapse&&onMap())showRoute(m,first)}
 };
 // ---- message sound ----
 const SOUNDS={all:'All messages',direct:'Direct messages only',off:'Off'};
@@ -392,14 +422,20 @@ function setSound(v){closeMenu();if(viaPC)return post({t:'sound',mode:v});sound=
 $('#bell').onclick=()=>{const at=$('#bell').getBoundingClientRect();
   $('#menu').replaceChildren(el('div','label pick','Play a sound for'),...Object.keys(SOUNDS).map(k=>{const b=el('button',sound==k?'chosen':'',SOUNDS[k]);b.onclick=()=>setSound(k);return b}));place(at.left,at.bottom+8)};
 drawBell();
-function connect(){ws=new WebSocket('ws://'+location.host+'/ws');
+let retry=null;
+function connect(){clearTimeout(retry);if(PHONE&&document.hidden)return;const s=ws=new WebSocket('ws://'+location.host+'/ws');
   ws.onmessage=e=>{const {t,d}=JSON.parse(e.data);on[t](d)};
-  ws.onclose=()=>{status('MeshReplay has stopped. Open it again from the desktop icon.');setTimeout(connect,3000)}}
+  ws.onclose=()=>{if(s!=ws||(PHONE&&document.hidden))return;status(PHONE?"Can't reach your PC. Is MeshReplay open on it?":'MeshReplay has stopped. Open it again from the desktop icon.');retry=setTimeout(connect,3000)}}
+// The phone lets go while it is in your pocket, and catches up when you open it again
+if(PHONE)document.addEventListener('visibilitychange',()=>{if(document.hidden)ws.close();else if(ws.readyState>1){status('Reconnecting');connect()}});
+// The phone's back button: true if there was something to step back from
+function phoneBack(){if($('#menu').style.display=='block')closeMenu();else if(onMap())$('#tolist').click();else if(chat.startsWith('dm:')&&!inbox&&!book)showInbox(true);
+  else if(inbox||book)pick(Object.keys(chats()).find(k=>k.startsWith('ch:'))||'ch:0');else return false;return true}
 $('#text').oninput=e=>$('#count').textContent=130-e.target.value.length;
 $('#form').onsubmit=e=>{e.preventDefault();const t=$('#text').value.trim();if(!t||ws.readyState!=1)return;
   ws.send(JSON.stringify({t:'send',chat,text:t}));$('#text').value='';$('#count').textContent=130};
 let asked=false;
-function showStation(v){const own=me.own;$('#station').hidden=!v;$('#aim').hidden=!v||own;$('#myname').value=me.name||'';$('#savespot').hidden=own;
+function showStation(v){if(v)setMap(true);const own=me.own;$('#station').hidden=!v;$('#aim').hidden=!v||own;$('#myname').value=me.name||'';$('#savespot').hidden=own;
   $('#spot').textContent=own?'Your radio reports its own position, so there is nothing to set here.':'Move and zoom the map until the ring is over where you are, then press Use this spot. It is saved on this PC only and never sent over the radio.'}
 $('#setup').onclick=()=>showStation(true);$('#closestation').onclick=()=>showStation(false);
 $('#savename').onclick=()=>post({t:'station',name:$('#myname').value});
@@ -428,7 +464,8 @@ function hold(d,m){let timer=null,held=false,x0=0,y0=0;
   d.onpointerup=d.onpointerleave=d.onpointercancel=stop;
   d.oncontextmenu=e=>{e.preventDefault();stop();menu(m,e.clientX,e.clientY)};
   d.onclick=()=>{if(held){held=false;return}view(m)}}
-function view(m){if(lapse)showLapse(false);picked=m.id;drawList();showRoute(m,true)}
+function view(m){if(lapse)showLapse(false);setMap(true);picked=m.id;drawList();showRoute(m,true)}
+function copy(t){if(navigator.clipboard)return navigator.clipboard.writeText(t);const a=el('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
 function closeMenu(){$('#menu').style.display='none'}
 function place(x,y){const b=$('#menu');b.style.display='block';b.style.left=Math.max(8,Math.min(x,innerWidth-b.offsetWidth-8))+'px';b.style.top=Math.max(8,Math.min(y,innerHeight-b.offsetHeight-8))+'px'}
 function menu(m,x,y){const item=(label,fn,off)=>{const b=el('button',null,label);b.disabled=!!off;b.onclick=e=>{e.stopPropagation();fn()};return b};
@@ -438,7 +475,7 @@ function menu(m,x,y){const item=(label,fn,off)=>{const b=el('button',null,label)
     if(!who.contact)post({t:'add',key:who.key});opened.add(who.key);pick('dm:'+who.key);$('#text').focus()},!who));
   items.push(item('Details',()=>{details(m);place(x,y)}));
   items.push(item('Show path on map',()=>{closeMenu();view(m)}));
-  items.push(item('Copy text',()=>{closeMenu();navigator.clipboard.writeText(m.text)}));
+  items.push(item('Copy text',()=>{closeMenu();copy(m.text)}));
   if(!m.mine){let sure=false;const b=item('Block '+m.sender,()=>{if(!sure){sure=true;b.textContent='Sure? Hide everything from '+m.sender;b.classList.add('chosen0');return}
     closeMenu();if(picked==m.id){picked=null;clearRoute()}post({t:'block',on:true,name:m.sender,key:m.chat.startsWith('dm:')?m.chat.slice(3):''});if(m.chat==chat&&m.chat.startsWith('dm:')){opened.delete(m.chat.slice(3));showInbox(true)}});items.push(b)}
   $('#menu').replaceChildren(...items);place(x,y)}
@@ -455,36 +492,52 @@ addEventListener('keydown',e=>{if(e.key=='Escape')closeMenu()});
 let lapse=false,events=[],head=0,playing=false,speed=1,hours=24,last=0,shots=[],totals=new Map(),done=0;
 const RUN=60000;   // a whole range plays in one minute at 1x
 const span=()=>events.length?[events[0].t,Math.max(events[events.length-1].t,events[0].t+1)]:[0,1];
-function showLapse(v){lapse=v;playing=false;$('#go').textContent='Play';$('#play').classList.toggle('open',v);if(v){picked=null;clearRoute();load(true)}drawChats()}
-async function load(fit){events=await(await fetch('/log?hours='+hours)).json();head=span()[1];rebuild();
+function showLapse(v){if(v)setMap(true);lapse=v;focus=null;playing=false;$('#go').textContent='Play';$('#play').classList.toggle('open',v);if(v){picked=null;clearRoute();load(true)}drawChats()}
+async function load(fit){const want=hours,fresh=await(await fetch('/log?hours='+hours)).json();if(want!=hours||(playing&&!fit))return;events=fresh;playing=false;$('#go').textContent='Play';head=span()[1];rebuild();
   if(!fit)return;const b=new maplibregl.LngLatBounds();let n=0;
-  for(const e of events)for(const ll of points(e)){if(ll){b.extend([ll[1],ll[0]]);n++}}
-  if(n>1&&lapse)map.fitBounds(b,{padding:{left:innerWidth>900?430:40,right:80,top:150,bottom:200},pitch:50,maxZoom:11,duration:calm?0:1500})}
+  for(const s of shown()[0])for(const ll of [s.a,s.b]){b.extend([ll[1],ll[0]]);n++}
+  if(n>1&&lapse)map.fitBounds(b,{padding:{left:innerWidth>900?430:40,right:80,top:PHONE?110:150,bottom:PHONE?$('#play').offsetHeight+60:200},pitch:50,maxZoom:11,duration:calm?0:1500})}
 // where a packet went: sender (if we know), each repeater, then us
 function points(e){return [e.ll,...e.hops.map(h=>has(h)?[h.lat,h.lon]:null),has(me)?[me.lat,me.lon]:null]}
-function add(e,live){const p=points(e).filter(Boolean);
-  for(let i=1;i<p.length;i++){const k=p[i-1]+'|'+p[i],s=totals.get(k)||{a:p[i-1],b:p[i],n:0};s.n++;totals.set(k,s)}
+function add(e,live){for(const h of new Set(e.hops.map(h=>h.name||'Unknown '+h.hash)))seen[h]=(seen[h]||0)+1;
+  const p=points(e).filter(Boolean);
+  for(let i=1;i<p.length;i++){const k=[String(p[i-1]),String(p[i])].sort().join('|'),s=totals.get(k)||{a:p[i-1],b:p[i],n:0};s.n++;totals.set(k,s)}
   if(live&&p.length>1&&shots.length<40)shots.push({p,t0:performance.now()})}
-function rebuild(){totals=new Map();shots=[];done=0;while(done<events.length&&events[done].t<=head)add(events[done++],false);info()}
+let seen={};
+function rebuild(){totals=new Map();seen={};shots=[];done=0;while(done<events.length&&events[done].t<=head)add(events[done++],false);info()}
+function drawClock(){$('#clock').textContent=events.length?new Date(head*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'--';}
 function info(){const [a,b]=span(),e=events[done-1];
   $('#seek').value=events.length?Math.round((head-a)/(b-a)*1000):0;
-  $('#clock').textContent=events.length?new Date(head*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'--';
+  drawClock();
   const kind={2:'Direct message',4:'Advert',5:'Channel message'};
   $('#now').textContent=!events.length?'Nothing recorded yet. Leave this running and packets will build up.':
     e?done+' of '+events.length+' packets  ·  '+(kind[e.k]||'Mesh packet')+(e.who?' from '+e.who:'')+(e.text?': '+e.text:''):'0 of '+events.length+' packets';
-  const c={};for(const x of events.slice(0,done))for(const h of new Set(x.hops.map(h=>h.name||'Unknown '+h.hash)))c[h]=(c[h]||0)+1;
-  const top=Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,4);
-  $('#busy').textContent=top.length?'Busiest repeaters:  '+top.map(([n,v])=>n+' ('+v+')').join('   '):''}
+  const top=Object.entries(seen).sort((x,y)=>y[1]-x[1]).slice(0,4);
+  const n=shown();$('#links').textContent=SHOW[show][0];
+  $('#busy').textContent=(n[1]?(n[0].length<n[1]?'Showing the busiest '+n[0].length+' of '+n[1].toLocaleString('en-GB')+' links':'Showing all '+n[1].toLocaleString('en-GB')+' links')+(focus?' at this repeater':'')+'.   ':'')+(top.length?'Busiest repeaters:  '+top.map(([n,v])=>n+' ('+v+')').join('   '):'')}
+// Links, busiest on top. Each has a dark edge so crossing lines stay separate. The picture is kept until something moves.
+const SHOW=[['Main links',60],['More links',250],['All links',1e9]];let show=0,focus=null,linkKey='';
+const sheet=document.createElement('canvas'),ink=sheet.getContext('2d');
+const same=(p,q)=>p[0]==q[0]&&p[1]==q[1];
+function shown(){let all=[...totals.values()].filter(s=>!same(s.a,s.b));if(focus)all=all.filter(s=>same(s.a,focus)||same(s.b,focus));return [all.sort((a,b)=>b.n-a.n).slice(0,SHOW[show][1]),all.length]}
+function drawLinks(){let at=0;for(const n of Object.values(nodes))if(has(n)){const p=P([n.lat,n.lon]);at+=p.x+p.y*1.7}   // also changes as the hills load
+  const c=map.getCenter(),key=[Math.round(at*4),c.lng,c.lat,map.getZoom(),map.getPitch(),map.getBearing(),fx.width,fx.height,done,events.length,show,focus,hours].join();
+  if(key!=linkKey){linkKey=key;sheet.width=fx.width;sheet.height=fx.height;const r=devicePixelRatio||1;ink.setTransform(r,0,0,r,0,0);
+    const [list]=shown(),max=list.length?list[0].n:1,strong=focus?25:45;
+    for(let i=list.length-1;i>=0;i--){const s=list[i],a=P(s.a),b=P(s.b);
+      if(i>=strong){stroke(a,b,0,1,1,`rgba(205,140,96,${list.length>300?.10:.30})`,ink);continue}
+      const w=Math.sqrt(s.n/max),k=1-i/strong,width=1.3+w*4.2,mix=(x,y)=>Math.round(x+(y-x)*k);
+      stroke(a,b,0,1,width+3.4,'rgba(8,8,6,.92)',ink);stroke(a,b,0,1,width,`rgb(${mix(176,255)},${mix(92,222)},${mix(52,130)})`,ink)}}
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(sheet,0,0);g.restore()}
+$('#links').onclick=()=>{show=(show+1)%SHOW.length;info()};
 function drawLapse(t){const dt=Math.min(100,t-(last||t));last=t;
   if(playing){const [a,b]=span();head=Math.min(b,head+dt/RUN*speed*(b-a));let moved=false;
     while(done<events.length&&events[done].t<=head){add(events[done++],true);moved=true}
     if(head>=b){playing=false;$('#go').textContent='Play'}
-    if(moved)info();else{$('#seek').value=Math.round((head-a)/(b-a)*1000)}}
-  const max=Math.max(1,...[...totals.values()].map(s=>s.n));
-  for(const s of totals.values()){const a=P(s.a),b=P(s.b),w=Math.sqrt(s.n/max),rgb=w>.66?'255,205,110':'236,128,58';
-    stroke(a,b,0,1,3+w*11,`rgba(${rgb},${.06+w*.12})`);stroke(a,b,0,1,.8+w*3.5,`rgba(${rgb},${.35+w*.6})`)}
+    if(moved)info();else{$('#seek').value=Math.round((head-a)/(b-a)*1000);drawClock()}}
+  bow=.17;drawLinks();
   shots=shots.filter(s=>{const f=Math.max(0,(t-s.t0)/350),k=Math.floor(f);if(k>=s.p.length-1)return false;
-    const q=arcPoint(P(s.p[k]),P(s.p[k+1]),f-k);glow(q.x,q.y,11,'255,205,110',.9);g.fillStyle='#fff';g.beginPath();g.arc(q.x,q.y,2.6,0,7);g.fill();return true})}
+    const q=arcPoint(P(s.p[k]),P(s.p[k+1]),f-k);glow(q.x,q.y,11,'255,205,110',.9);g.fillStyle='#fff';g.beginPath();g.arc(q.x,q.y,2.6,0,7);g.fill();return true});bow=.34}
 $('#go').onclick=()=>{const [a,b]=span();if(!events.length)return;playing=!playing;if(playing&&head>=b){head=a;rebuild()}$('#go').textContent=playing?'Pause':'Play'};
 $('#speed').onclick=()=>{speed=speed==1?3:speed==3?0.5:1;$('#speed').textContent=speed+'x'};
 $('#seek').oninput=e=>{const [a,b]=span();head=a+(b-a)*e.target.value/1000;rebuild()};

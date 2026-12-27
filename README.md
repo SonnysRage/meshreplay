@@ -14,7 +14,7 @@ MeshReplay connects to your radio over Bluetooth and records what it hears. It d
 
 *Every screenshot uses the built-in demo. The people, relays and messages are made up.*
 
-[Features](#features) · [Get started](#get-started) · [Kindle page](#kindle-page) · [Offline map](#offline-map) · [Privacy](#privacy) · [Fixes](#if-something-goes-wrong)
+[Features](#features) · [Get started](#get-started) · [Android app](#android-app) · [Kindle page](#kindle-page) · [Offline map](#offline-map) · [Privacy](#privacy) · [Fixes](#if-something-goes-wrong)
 
 ## Features
 
@@ -26,7 +26,11 @@ Click a message to see which repeaters carried it, how far each hop was and the 
 
 ### Replay the traffic
 
-**Time-lapse** plays back every packet your radio recorded. Busier links glow brighter, and the busiest repeaters are listed underneath.
+**Time-lapse** plays back every packet your radio recorded. Busier links are thicker and paler, and the busiest repeaters are listed underneath.
+
+On a busy mesh there can be thousands of links, so it starts with the busiest 60. Press **Main links** to switch to 250 or all of them. Point at a repeater to see only its links.
+
+MeshCore packets only carry a short code for each repeater. When several share a code, MeshReplay picks the likeliest one, so some long links may be wrong.
 
 ### Channels and direct messages
 
@@ -89,6 +93,23 @@ Your name comes from your radio. You can change it here or later under **Contact
 | `python app.py --port COM5` | your radio has USB companion firmware (use your own port) |
 | `python app.py --name MyRadio` | you have more than one radio nearby |
 
+## Android app
+
+Use MeshReplay from your phone while the radio stays connected to your PC: messages, contacts, the map and the time-lapse.
+
+![Messages, a signal path and the time-lapse on a phone](docs/phone.jpg)
+
+1. Keep MeshReplay open on the PC, and put the phone on the same Wi-Fi.
+2. Download [`MeshReplay.apk`](android/MeshReplay.apk) on the phone and open it. Android will ask you to allow the install.
+3. Open the app. It looks for your PC by itself.
+4. Type the PIN shown under **Contacts** on the PC. You only need to do this once.
+
+If it can't find the PC, type the address shown under **Contacts**. If Windows Firewall asks, allow Python on **private networks** only.
+
+It needs Android 7 or later and works on your home network, not over the internet. It has no background notifications, so sounds only play while it's open. Anyone on your network with the PIN can use the full app and send messages as you. The connection isn't encrypted, so use it only on a home network you trust.
+
+The source is in [`android`](android), and `build.sh` builds it on Ubuntu 24.04.
+
 ## Kindle page
 
 Turn an old Kindle into a message screen. It's plain black and white, checks for new messages every 15 seconds and has one-tap replies.
@@ -121,7 +142,7 @@ There's no account and no tracking. These stay in the MeshReplay folder on your 
 | `packets.jsonl` | Every packet heard, for the time-lapse |
 | `station.json` | Your location, if you set one |
 | `blocked.json` | People you've blocked |
-| `kindle_pin.json` | Your Kindle PIN |
+| `kindle_pin.json` | The PIN for the phone app and Kindle page |
 
 The app does go online to fetch map pieces, so the map services can see which areas you look at. Messages you send go out over the mesh as normal.
 
@@ -133,6 +154,7 @@ The app does go online to fetch map pieces, so the map services can see which ar
 | It can't find the radio | Disconnect your phone from the radio, and check it's paired in Windows |
 | No sound | Click the bell and check it isn't set to **Off**, then check **System sounds** in the Windows volume mixer |
 | The Kindle page won't load | Check both are on the same Wi-Fi and that Python is allowed through the firewall on private networks |
+| The phone app can't find the PC | Close MeshReplay on the PC, wait 30 seconds and open it again. Check both are on the same Wi-Fi and that Python is allowed through the firewall on private networks |
 | Recording has gaps | It only records while it's open and the PC is awake |
 
 ## Credits
