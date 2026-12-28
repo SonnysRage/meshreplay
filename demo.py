@@ -19,6 +19,8 @@ async def load(hub):
         ("a1", "Alex", 1, 53.310, -3.740), ("b2", "Sam", 1, 53.200, -4.330), ("c3", "Morgan", 1, 52.880, -4.210),
         ("d4", "Notice board", 3, 53.225, -4.130)]:
         await hub.add_node(key + "0" * 62, name, kind, lat, lon, True)
+    for n in hub.nodes.values():                 # heard at different times, for the marker colours
+        n["heard"] = now - random.choice([600, 1800, 9000, 15000, 40000, 70000, 200000])
 
     # a day of traffic for the time-lapse
     routes = [("Alex", "3322"), ("Alex", "773322"), ("Sam", "665511"), ("Sam", "5511"), ("Morgan", "ccbb"),

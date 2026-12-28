@@ -8,7 +8,7 @@
 <img src="https://img.shields.io/badge/licence-MIT-c9a45c?style=flat-square&labelColor=141311" alt="MIT licence">
 </p>
 
-![A day of mesh traffic replayed as glowing routes on a night map](docs/timelapse.jpg)
+![A day of mesh traffic replayed as arcs on a black and green radar map](docs/timelapse.jpg)
 
 MeshReplay connects to your radio over Bluetooth and records what it hears. It draws the route each message took from repeater to repeater, and lets you play back the last hour, day, week or month. You can send messages from it too.
 
@@ -20,15 +20,15 @@ MeshReplay connects to your radio over Bluetooth and records what it hears. It d
 
 ### Follow a message across the map
 
-Click a message to see which repeaters carried it, how far each hop was and the total distance. A dashed line means a repeater on the way hasn't shared its position.
+Click a message to see which repeaters carried it, how far each hop was and the total distance. A dashed arc means a repeater on the way hasn't shared its position.
 
 ![A message traced through three relays to your station](docs/path.jpg)
 
 ### Replay the traffic
 
-**Time-lapse** plays back every packet your radio recorded. Busier links are thicker and paler, and the busiest repeaters are listed underneath.
+**Time-lapse** plays back every packet your radio recorded. Links go from green to yellow to orange as they get busier, and the busiest repeaters are listed underneath.
 
-On a busy mesh there can be thousands of links, so it starts with the busiest 60. Press **Main links** to switch to 250 or all of them. Point at a repeater to see only its links.
+On a busy mesh there can be thousands of links, so it starts with the busiest 40. Press **Main links** to switch to 250 or all of them. Point at a repeater to see only its links.
 
 MeshCore packets only carry a short code for each repeater. When several share a code, MeshReplay picks the likeliest one, so some long links may be wrong.
 
@@ -46,19 +46,21 @@ Right-click a message and choose **Block** to hide everything from that person, 
 
 Channel messages only carry a name, so someone who changes theirs could get around a channel block. Direct messages are matched to their radio, so a new name doesn't help there. Blocking only affects what you see: your radio still receives the messages.
 
-### A proper night map
+### A radar-style map
 
-- Hill shading, contour lines and railways
-- MGRS grid that changes from 100 km to 10 km to 1 km squares as you zoom in
-- Live 8-figure grid reference under your mouse
-- Tilt and turn in 3D, with place names and roads kept quiet
+- Flat and black, with coastlines and borders in green, and messages and menus styled like a terminal
+- County borders for the UK and country borders elsewhere, built in so they work offline
+- Roads, lakes and smaller towns that only appear as you zoom in
+- Live MGRS grid reference under your mouse
 
 | Marker | Meaning |
-|:---:|---|
-| ▲ | Repeater |
-| ● | Person |
-| ◆ | Room server |
-| Logo in a gold ring | You |
+|---|---|
+| Radio mast | Repeater |
+| Radio mast with a base line | Room server |
+| Ringed dot | Person |
+| Logo in a green ring | You |
+
+Marker colours show when each one was last heard: **white** within an hour, **yellow** within 6 hours, **orange** within a day, and **green** if it was longer ago or isn't known.
 
 ## Get started
 
@@ -124,7 +126,7 @@ If Windows Firewall asks, allow Python on **private networks** only. The page is
 
 ## Offline map
 
-The map saves each piece as you look at it. To save a whole area before you lose your connection:
+The coastlines and borders are built in. The rest of the map saves each piece as you look at it. To save a whole area before you lose your connection:
 
 ```
 python offline.py --lat YOUR_LATITUDE --lon YOUR_LONGITUDE --km 50
@@ -159,13 +161,15 @@ The app does go online to fetch map pieces, so the map services can see which ar
 
 ## Credits
 
-- Map drawing by [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) and [maplibre-contour](https://github.com/onthegomap/maplibre-contour), with their licences in [`licences`](licences)
+- Map drawing by [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js), with its licence in [`licences`](licences)
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, served by [OpenFreeMap](https://openfreemap.org) using [OpenMapTiles](https://openmaptiles.org)
-- Terrain from Mapzen and AWS
+- UK boundaries from the [Office for National Statistics](https://geoportal.statistics.gov.uk), licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains OS data © Crown copyright and database right
+- Other coastlines and borders from [Natural Earth](https://www.naturalearthdata.com), through [world-atlas](https://github.com/topojson/world-atlas)
+- [Cascadia Mono](https://github.com/microsoft/cascadia-code) font, under the SIL Open Font Licence
 - Radio connection by the [meshcore](https://pypi.org/project/meshcore/) Python library
 
 MeshReplay is an independent hobby project and isn't an official MeshCore app.
 
 ## Licence
 
-[MIT](LICENSE). You're free to use, change and share it, as long as you keep the licence notice. The map libraries keep their own licences.
+[MIT](LICENSE). You're free to use, change and share it, as long as you keep the licence notice. The map library, font and boundary data keep their own licences.

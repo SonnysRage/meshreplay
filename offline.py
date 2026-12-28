@@ -7,7 +7,6 @@ from aiohttp import web
 
 MAPS = Path(__file__).resolve().parent / "maps"
 VECTOR_INFO = "https://tiles.openfreemap.org/planet"
-TERRAIN = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 FONT = "https://tiles.openfreemap.org/fonts/{stack}/{range}.pbf"
 FONTS = ["Noto Sans Regular", "Noto Sans Bold", "Noto Sans Italic"]
 RANGES = ["0-255", "256-511", "8192-8447", "9472-9727"]
@@ -55,10 +54,6 @@ def vector(z, x, y):
     return fetch(MAPS / "vector" / str(z) / str(x) / f"{y}.pbf", lambda: vector_url(z, x, y))
 
 
-def terrain(z, x, y):
-    return fetch(MAPS / "terrain" / str(z) / str(x) / f"{y}.png", TERRAIN.format(z=z, x=x, y=y))
-
-
 def font(stack, rng):
     name = next((f for f in FONTS if f == stack.split(",")[0]), None)
     if not name or rng not in RANGES + [f"{i}-{i+255}" for i in range(0, 65536, 256)]:
@@ -73,9 +68,7 @@ def add_routes(app):
     async def tiles(request):
         i = request.match_info
         z, x, y = int(i["z"]), int(i["x"]), int(i["y"])
-        if i["kind"] == "vector":
-            return reply(await vector(z, x, y), "application/x-protobuf")
-        return reply(await terrain(z, x, y), "image/png")
+        return reply(await vector(z, x, y), "application/x-protobuf")
 
     async def fonts(request):
         return reply(await font(request.match_info["stack"], request.match_info["range"]), "application/x-protobuf")
@@ -84,7 +77,7 @@ def add_routes(app):
         if _session and not _session.closed:
             await _session.close()
 
-    app.router.add_get(r"/tiles/{kind:vector|terrain}/{z:\d+}/{x:\d+}/{y:\d+}", tiles)
+    app.router.add_get(r"/tiles/{kind:vector}/{z:\d+}/{x:\d+}/{y:\d+}", tiles)
     app.router.add_get(r"/tiles/font/{stack}/{range:\d+-\d+}", fonts)
     app.on_cleanup.append(close)
 
@@ -105,11 +98,9 @@ def tiles_around(lat, lon, km, z):
 async def save(lat, lon, km):
     jobs = []
     for z in range(0, 15):
-        reach = max(km, 200) if z <= 10 else km      # wider at low detail, for the tilted horizon
+        reach = max(km, 200) if z <= 10 else km      # wider at low detail, for zooming out
         area = tiles_around(lat, lon, reach, z)
         jobs += [(vector, t) for t in area]
-        if z <= 12:
-            jobs += [(terrain, t) for t in area]
     jobs += [(font, (f, r)) for f in FONTS for r in RANGES]
     print(f"Saving {len(jobs)} map pieces within {km} km. Leave this window open.")
     done = failed = 0
