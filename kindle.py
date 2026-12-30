@@ -94,7 +94,7 @@ def make_app(hub):
         if not (ip.is_private or ip.is_loopback):
             raise web.HTTPForbidden()
         if request.path not in ("/pin", "/hello", "/login") and not hmac.compare_digest(request.cookies.get("k", ""), session):
-            if request.path in ("/v", "/ws", "/log"):
+            if request.path in ("/v", "/ws", "/log", "/telemetry", "/stats"):
                 raise web.HTTPForbidden()
             raise web.HTTPFound("/pin")
         return await handler(request)

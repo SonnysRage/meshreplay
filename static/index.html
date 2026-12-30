@@ -208,6 +208,26 @@ header{border-width:0 0 8px;border-style:solid;border-color:transparent;border-i
 .tools,.back{border-width:0 0 8px;border-style:solid;border-color:transparent;border-image:var(--dashdim) 8 round}
 .stop:after{background:none!important;height:0;border-top:1px dashed #5a5a5a}.stop.lit:after{border-color:var(--gold)}
 .maplibregl-ctrl-group button+button{border-top:1px dashed #5a5a5a!important}.phone .maplibregl-ctrl-group button{width:38px;height:44px}
+/* ---- telemetry ---- */
+#readout .ask{cursor:pointer}#readout .ask:hover b{color:var(--yel)}#readout .low b{color:var(--copper)}
+#tele{position:fixed;z-index:560;right:18px;top:104px;width:400px;max-height:calc(100vh - 124px);overflow-y:auto;padding:8px 12px;font:13px var(--mono);scrollbar-width:thin;scrollbar-color:#4d4d4d transparent}#tele[hidden]{display:none}
+#tele .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}#tele .top b{flex:1;font-weight:400;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tele dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:0 0 10px}#tele dt{color:#9a9a9a}#tele dd{margin:0;color:#e2e2e2;text-align:right}
+#tele h3{font:12px var(--mono);color:var(--yel);margin:12px 0 4px;letter-spacing:0}#tele p{margin:6px 0 10px;color:#9a9a9a;line-height:1.5}#tele p.warn{color:var(--yel)}#tele svg{display:block;width:100%;height:72px}#tele input{width:100%;box-sizing:border-box;background:none;color:#e2e2e2;font:16px var(--mono);border:8px solid transparent;border-image:var(--dashdim) 8 round;padding:2px 6px;margin-bottom:6px;outline:none}#tele input:focus{border-image-source:var(--dashlit)}
+.phone #tele{left:8px;right:8px;top:8px;bottom:8px;width:auto;max-height:none;font-size:14px}
+/* ---- stats screen ---- */
+#dash.card{z-index:540;left:456px;right:18px;top:18px;bottom:18px;padding:8px 14px 14px;overflow-y:auto;font:13px var(--mono);scrollbar-width:thin;scrollbar-color:#4d4d4d transparent;box-shadow:none!important}#dash[hidden]{display:none}
+.stats :is(#map,#fx,#tip,#readout,#route,#key){visibility:hidden}
+#dash .bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}#dash .bar b{flex:1;font-weight:400;color:#ccc;min-width:200px}#dash .btn.on{color:var(--yel);border-image-source:var(--dashlit)!important}
+#dash h3{font:13px var(--mono);color:var(--yel);letter-spacing:0;margin:0 0 6px}#dash p{color:#9a9a9a;font-size:12px;line-height:1.5;margin:6px 0 0}
+#dash .big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 28px;margin:4px 8px 18px}#dash .big span{color:#9a9a9a;font-size:12px;display:block}#dash .big b{font-weight:400;font-size:24px;line-height:1.3;color:#f2f2f2}
+#dash .meter{height:12px;margin-top:4px;background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 9px) 0/var(--w) 100% no-repeat,repeating-linear-gradient(90deg,#262626 0 6px,transparent 6px 9px)}
+#dash .two{display:grid;grid-template-columns:1fr 1fr;gap:18px 34px;margin:18px 8px}#dash .plot{margin:0 8px;position:relative}#dash svg{display:block;width:100%;height:250px}#dash svg text{fill:#9a9a9a;font:11px var(--mono)}
+#dash .say{min-height:20px;color:#ccc}#dash .say i{display:inline-block;width:9px;height:9px;margin:0 6px 0 0}#dash .say span{margin-right:20px}
+#dash table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}#dash :is(td,th){text-align:right;padding:3px 0 3px 10px;font-weight:400;color:#e2e2e2;white-space:nowrap}#dash th{color:#9a9a9a;border-bottom:1px dashed #4a4a4a}#dash :is(td,th):first-child{text-align:left;padding-left:0;color:#ccc;white-space:normal}#dash td.b{width:32%}#dash td.b .meter{margin:0;height:10px}
+#dash .full{margin:18px 8px 4px}
+@media(max-width:1250px){#dash .two{grid-template-columns:1fr}}
+.phone #dash.card{left:0;right:0;top:0;bottom:0;border:0!important;border-image:none!important;padding:12px 12px 20px}.phone #dash .big{grid-template-columns:1fr 1fr;margin:4px 2px 16px}.phone #dash .two{grid-template-columns:minmax(0,1fr);margin:18px 2px}.phone #dash :is(.plot,.full){margin-left:2px;margin-right:2px}.phone #dash svg{height:210px}.phone #dash .csv,.phone #dash .h1{display:none}.phone #dash td.b{width:22%}.phone #dash :is(td,th){padding-left:7px}.phone #dash .bar:first-child b{display:none}
+:root:not(.phone) #tabs button{padding-left:9px!important;padding-right:9px!important}
 /* ---- radar map ---- */
 #station input{font-family:var(--mono);border:8px solid transparent!important;border-image:var(--dashdim) 8 round!important;border-radius:0!important;padding:3px 6px!important}#station.card{padding:12px 16px}#aim{border-color:#45e066}#aim:after{background:#45e066}
 body,#map{background:#020302}#key{position:fixed;z-index:500;right:76px;top:104px;font:12px var(--mono);color:#7d9a83;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none}#key i{display:inline-block;width:8px;height:8px;margin:0 6px 0 14px}
@@ -224,11 +244,13 @@ body,#map{background:#020302}#key{position:fixed;z-index:500;right:76px;top:104p
  <nav id="tabs"></nav>
  <div id="list"></div>
  <div id="inbox" hidden></div>
- <div id="people" hidden><div class="tools"><input id="link" placeholder="Paste a contact link or public key" autocomplete="off"><button class="btn" id="addlink">Add</button><button class="btn wide" id="advert">Announce me to the mesh</button><button class="btn wide" id="setup">Set my name and location</button><div id="kindle" class="wide" hidden></div></div><div id="names"></div></div>
+ <div id="people" hidden><div class="tools"><input id="link" placeholder="Paste a contact link or public key" autocomplete="off"><button class="btn" id="addlink">Add</button><button class="btn wide" id="advert">Announce me to the mesh</button><button class="btn wide" id="health">My radio's telemetry</button><button class="btn wide" id="setup">Set my name and location</button><div id="kindle" class="wide" hidden></div></div><div id="names"></div></div>
  <form id="form"><span id="ps"></span><input id="text" maxlength="130" aria-label="Message" placeholder="message" autocomplete="off"><span id="count">130</span><button title="Send">Send</button></form>
 </aside>
 <button id="tolist" class="card" type="button">&lsaquo; Messages</button>
 <div id="key">Last heard<span><i style="background:#fff"></i>1 hour</span><span><i style="background:#f4dc4a"></i>6 hours</span><span><i style="background:#f07a2c"></i>1 day</span><span><i style="background:#2f9e78"></i>older</span></div>
+<div id="dash" class="card" hidden></div>
+<div id="tele" class="card" hidden></div>
 <div id="readout" class="card"></div>
 <div id="route" class="card"></div>
 <div id="menu" class="card"></div>
@@ -257,21 +279,29 @@ const home=()=>has(me)?me:null;
 const km=(a,b)=>new maplibregl.LngLat(a[1],a[0]).distanceTo(new maplibregl.LngLat(b[1],b[0]))/1000;
 const short=d=>d<10?d.toFixed(1):Math.round(d);
 const OMT={source:'omt',type:'line'};
-const LINE='#45b85a',NAME=['coalesce',['get','name_en'],['get','name']];
+const LINE='#aebf14',NAME=['coalesce',['get','name_en'],['get','name']];
 const map=new maplibregl.Map({container:'map',center:[0,35],zoom:1.8,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false,attributionControl:{compact:false},
  style:{version:8,glyphs:location.origin+'/tiles/font/{fontstack}/{range}',
   sources:{omt:{type:'vector',tiles:[location.origin+'/tiles/vector/{z}/{x}/{y}'],maxzoom:14,attribution:'OpenFreeMap &copy; OpenMapTiles &copy; OpenStreetMap'},
+   land:{type:'geojson',data:'/static/land.json',tolerance:.05},
    outline:{type:'geojson',data:'/static/outlines.json',tolerance:.2,attribution:'Boundaries: ONS, OS &copy; Crown copyright, Natural Earth'}},
   layers:[{id:'bg',type:'background',paint:{'background-color':'#020302'}},
+   {id:'sea',type:'background',maxzoom:11,paint:{'background-color':'#04120c','background-opacity':['interpolate',['linear'],['zoom'],10.3,1,11,0]}},
+   {id:'waves',type:'background',maxzoom:11,paint:{'background-pattern':'waves','background-opacity':['interpolate',['linear'],['zoom'],10.3,1,11,0]}},
+   {id:'land',source:'land',type:'fill',maxzoom:11,paint:{'fill-color':'#020302'}},
    {id:'minor',source:'omt','source-layer':'transportation',type:'line',minzoom:12.5,filter:['match',['get','class'],['minor','tertiary'],true,false],paint:{'line-color':'#10281a','line-width':1}},
    {id:'lesser',source:'omt','source-layer':'transportation',type:'line',minzoom:10.5,filter:['match',['get','class'],['primary','secondary'],true,false],paint:{'line-color':'#15351f','line-width':1.1}},
    {id:'major',source:'omt','source-layer':'transportation',type:'line',minzoom:8.8,filter:['match',['get','class'],['motorway','trunk'],true,false],paint:{'line-color':'#1b4528','line-width':1.3}},
    {id:'county',source:'outline',type:'line',filter:['==',['get','kind'],'county'],paint:{'line-color':LINE,'line-width':['interpolate',['linear'],['zoom'],5,.5,8,.9,12,1.2],'line-opacity':['interpolate',['linear'],['zoom'],5,.45,8,.7]}},
-   {id:'glow',source:'outline',type:'line',maxzoom:9.5,filter:['==',['get','kind'],'coast'],paint:{'line-color':LINE,'line-width':5,'line-blur':5,'line-opacity':.35}},
-   {id:'coast',source:'outline',type:'line',maxzoom:9.5,filter:['==',['get','kind'],'coast'],paint:{'line-color':LINE,'line-width':1.2}},
-   {id:'shore',source:'omt','source-layer':'water',type:'line',minzoom:9.5,filter:['match',['get','class'],['ocean','lake'],true,false],paint:{'line-color':LINE,'line-width':['match',['get','class'],'ocean',1.3,.8],'line-opacity':['match',['get','class'],'ocean',1,.55]}},
+   {id:'glow',source:'outline',type:'line',maxzoom:11,filter:['==',['get','kind'],'coast'],paint:{'line-color':LINE,'line-width':6,'line-blur':6,'line-opacity':.3}},
+   {id:'coast',source:'outline',type:'line',maxzoom:11,filter:['==',['get','kind'],'coast'],paint:{'line-color':LINE,'line-width':1.3}},
+   {id:'shore',source:'omt','source-layer':'water',type:'line',minzoom:11,filter:['match',['get','class'],['ocean','lake'],true,false],paint:{'line-color':LINE,'line-width':['match',['get','class'],'ocean',1.3,.8],'line-opacity':['match',['get','class'],'ocean',1,.55]}},
    {id:'place',source:'omt','source-layer':'place',type:'symbol',minzoom:6,filter:['step',['zoom'],['all',['==',['get','class'],'city'],['<=',['coalesce',['get','rank'],9],6]],7.5,['==',['get','class'],'city'],9,['match',['get','class'],['city','town'],true,false],11.5,['match',['get','class'],['city','town','village'],true,false]],
     layout:{'text-field':NAME,'text-font':['Noto Sans Regular'],'text-size':['match',['get','class'],'city',12,11],'text-padding':12,'symbol-sort-key':['match',['get','class'],'city',0,'town',1,2]},paint:{'text-color':'#6f9a78','text-halo-color':'#020302','text-halo-width':1.6}}]}});
+// Faint wave marks on the sea: one small still picture, repeated by the graphics card
+map.on('style.load',()=>{if(map.hasImage('waves'))return;const S=64,q=2,c=document.createElement('canvas');c.width=c.height=S*q;const x=c.getContext('2d',{willReadFrequently:true});x.scale(q,q);x.lineCap='round';x.lineWidth=1.1;
+  for(const [a,b,w,o] of [[8,12,7,.62],[42,28,6,.42],[16,46,5,.36],[47,58,7,.55]]){x.strokeStyle=`rgba(46,128,84,${o})`;x.beginPath();x.moveTo(a-w,b);x.quadraticCurveTo(a-w/2,b-3,a,b);x.quadraticCurveTo(a+w/2,b+3,a+w,b);x.stroke()}
+  map.addImage('waves',x.getImageData(0,0,S*q,S*q),{pixelRatio:q})});
 map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
 let ready=false,route=null,orbit=false;
 // ---- military grid (MGRS / UTM on WGS84) ----
@@ -293,9 +323,40 @@ let gridKey='';
 map.on('load',()=>{ready=true;drawMe();});
 for(const e of ['mousedown','wheel','touchstart'])map.on(e,()=>orbit=false);
 let cursor='';
+// ---- telemetry: '' is our own radio, otherwise the key of another one ----
+let own={},others={},asking=null,teleFor=null,teleLog=[],tele4=0;
+const lasting=s=>{s=Math.round(s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'d '+h+'h':h?h+'h '+m+'m':m?m+'m':s+'s'},num=n=>n.toLocaleString('en-GB');
+const UNIT={temperature:' °C',humidity:'%',barometer:' hPa',voltage:' V',current:' A',altitude:' m',power:' W',illuminance:' lux',percentage:'%',concentration:' ppm',distance:' m',energy:' kWh',frequency:' Hz',direction:'°'};
+function rows(list){const l=el('dl');for(const [k,v] of list)if(v!=null)l.append(el('dt',null,k),el('dd',null,v));return l}
+function battery(mv,pc){return !mv?null:(mv/1000).toFixed(2)+' V'+(pc!=null?', about '+pc+'%':'')}
+function graph(key,name,unit,color,scale=1,places=0){const p=teleLog.filter(e=>e[key]!=null);if(p.length<2)return [];const now=Date.now()/1000,v=p.map(e=>e[key]*scale);let lo=Math.min(...v),hi=Math.max(...v);const least=places?.2:10;if(hi-lo<least){const c=(hi+lo)/2;lo=c-least/2;hi=c+least/2}
+  let path='',last=0;p.forEach((e,i)=>{const x=(1-(now-e.t)/86400)*360,y=66-(v[i]-lo)/(hi-lo)*60;path+=(e.t-last>1500?'M':'L')+x.toFixed(1)+' '+y.toFixed(1);last=e.t});   // a gap means the radio was not connected
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 360 72');s.setAttribute('preserveAspectRatio','none');s.setAttribute('role','img');s.setAttribute('aria-label',name+' over the last day');
+  const add=(d,c,w,dash)=>{const l=document.createElementNS(s.namespaceURI,'path');l.setAttribute('d',d);l.setAttribute('stroke',c);l.setAttribute('stroke-width',w);l.setAttribute('fill','none');l.setAttribute('vector-effect','non-scaling-stroke');if(dash)l.setAttribute('stroke-dasharray',dash);s.append(l)};
+  add('M0 6H360M0 66H360M90 6V66M180 6V66M270 6V66','#2c2c2c',1,'3 4');add(path,color,1.6);return [el('h3',null,name+', last 24 hours'),s,el('p',null,'From '+lo.toFixed(places)+' to '+hi.toFixed(places)+unit)]}
+async function getTeleLog(){try{teleLog=await(await fetch('/telemetry')).json()}catch(e){teleLog=[]}if(teleFor==='')drawTele()}
+function showTele(key){teleFor=key;if(key==='')getTeleLog();drawTele();$('#tele').scrollTop=0}
+function hideTele(){teleFor=null;$('#tele').hidden=true;$('#tele').replaceChildren()}
+function drawTele(){const box=$('#tele');if(teleFor==null){box.hidden=true;return}box.hidden=false;const n=nodes[teleFor],typed=box.querySelector('input'),pass=typed?typed.value:'',focused=typed&&document.activeElement==typed;
+  const top=el('div','top'),x=el('button','btn','Close');x.onclick=hideTele;top.append(el('b',null,'PS Mesh:\\> status '+(teleFor===''?me.name||'my radio':n?n.name:'?')),x);const out=[top];
+  if(teleFor===''){
+    if(!own.time)out.push(el('p',null,'No readings yet. They appear within a minute of MeshReplay connecting to your radio.'));
+    else out.push(rows([['Battery',battery(own.battery_mv,own.percent)],['Running for',own.uptime_secs!=null?lasting(own.uptime_secs):null],['Background noise',own.noise_floor!=null?own.noise_floor+' dBm':null],['Last signal',own.last_rssi!=null?own.last_rssi+' dBm, SNR '+own.last_snr:null],
+      ['Time sending',own.tx_air_secs!=null?lasting(own.tx_air_secs):null],['Time receiving',own.rx_air_secs!=null?lasting(own.rx_air_secs):null],['Packets heard',own.recv!=null?num(own.recv):null],['Packets sent',own.sent!=null?num(own.sent):null],['Bad packets',own.recv_errors!=null?num(own.recv_errors):null],['Waiting to send',own.queue_len??null],
+      ['Read at',new Date(own.time*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})]]),...graph('mv','Battery',' V','#16c60c',.001,2),...graph('noise','Background noise',' dBm','#f07a2c'));
+  }else if(n){const o=others[teleFor],s=o&&o.status,relay=n.type==2||n.type==3;
+    if(s)out.push(rows([['Battery',battery(s.bat,s.percent)],['Running for',s.uptime!=null?lasting(s.uptime):null],['Background noise',s.noise_floor!=null?s.noise_floor+' dBm':null],['Last signal',s.last_rssi!=null?s.last_rssi+' dBm, SNR '+s.last_snr:null],['Time sending',s.airtime!=null?lasting(s.airtime):null],['Time receiving',s.rx_airtime?lasting(s.rx_airtime):null],['Packets heard',s.nb_recv!=null?num(s.nb_recv):null],['Packets sent',s.nb_sent!=null?num(s.nb_sent):null],['Waiting to send',s.tx_queue_len??null]]));
+    if(o&&o.sensors)out.push(el('h3',null,'Sensors'),rows(o.sensors.map(q=>{const v=q.value,t=q.type;return [(t=='gps'?'GPS':t.charAt(0).toUpperCase()+t.slice(1))+(q.channel>1?' '+q.channel:''),v==null?null:typeof v=='object'?Object.values(v).join(', '):v+(UNIT[t]||'')]})));
+    if(s||(o&&o.sensors))out.push(el('p',null,'Read '+ago(o.time).replace('heard ','')));if(o&&o.note&&asking!=teleFor)out.push(el('p','warn',o.note));
+    if(!n.contact){out.push(el('p',null,'Your radio can only ask radios in its contact list.'));const a=el('button','btn','Add to contacts');a.onclick=()=>post({t:'add',key:n.key});out.push(a)}
+    else if(asking==teleFor)out.push(el('p',null,'Asking over the mesh. This can take up to a minute...'));
+    else{if(relay){const i=el('input');i.type='password';i.placeholder='password, if it has one';i.maxLength=15;i.autocomplete='off';i.value=pass;i.setAttribute('aria-label','Password, if it has one');i.onkeydown=e=>{if(e.key=='Enter')b.click()};out.push(i)}
+      const b=el('button','btn','Request telemetry');b.disabled=!!asking;b.onclick=()=>{const i=box.querySelector('input');post({t:'telemetry',key:teleFor,password:i?i.value:''});if(i)i.value=''};out.push(b,el('p',null,relay?'Each request uses shared airtime. Many repeaters only answer with a password. It is not saved.':'Each request uses shared airtime. They only answer if they allow it.'))}}
+  box.replaceChildren(...out);if(focused){const i=box.querySelector('input');if(i)i.focus()}}
 function readout(){const all=Object.values(nodes);
   $('#readout').replaceChildren(...[['Station',me.name||'--'],['Repeaters',all.filter(n=>n.type==2).length],['Contacts',all.filter(n=>n.contact&&n.type==1).length]]
     .map(([l,v])=>{const d=el('div');d.append(el('span','label',l),el('b',null,v));return d}));
+  if(own.battery_mv){const w=own.percent!=null&&own.percent<20?' low':'';for(const [l,v] of [['Battery',own.percent!=null?own.percent+'%':(own.battery_mv/1000).toFixed(2)+' V'],...(own.noise_floor!=null?[['Noise',own.noise_floor+' dBm']]:[])]){const d=el('div','ask'+(l=='Battery'?w:''));d.title='Show telemetry';d.append(el('span','label',l),el('b',null,v));d.onclick=()=>showTele('');$('#readout').append(d)}}
   const d=el('div'),b=el('b',null,cursor||(home()?gridRef(me.lat,me.lon):'--'));b.id='mgrs';d.append(el('span','label','Grid'),b);$('#readout').append(d)}
 function drawNode(){readout()}
 function drawMe(){readout();if(!ready)return;
@@ -362,27 +423,31 @@ function chats(){const out={};for(const i in channels)out['ch:'+i]=channels[i];
   for(const m of msgs)if(!out[m.chat])out[m.chat]=m.chat.startsWith('dm:')?m.sender+' (direct)':'Channel '+m.chat.slice(3);
   return out}
 const opened=new Set();let book=false,doomed=null;
-function showBook(v){book=v;if(v)inbox=false;$('#inbox').hidden=true;$('#people').hidden=!v;$('#list').hidden=v;$('#form').hidden=v;if(v){clearRoute();post({t:'contacts'});drawPeople()}drawChats()}
+function showBook(v){if(v&&dash)showDash(false);book=v;if(v)inbox=false;$('#inbox').hidden=true;$('#people').hidden=!v;$('#list').hidden=v;$('#form').hidden=v;if(v){clearRoute();post({t:'contacts'});drawPeople()}drawChats()}
 function post(o){if(ws.readyState==1)ws.send(JSON.stringify(o))}
-function pick(v){if(lapse)showLapse(false);inbox=false;$('#inbox').hidden=true;unread.delete(v);chat=v;chose=true;picked=null;clearRoute();showBook(false);drawList(true)}
+function pick(v){if(dash)showDash(false);if(lapse)showLapse(false);inbox=false;$('#inbox').hidden=true;unread.delete(v);chat=v;chose=true;picked=null;clearRoute();showBook(false);drawList(true)}
 function drawChats(){const all=chats();if(!chose||!all[chat])chat=Object.keys(all).find(k=>k.startsWith('ch:'))||Object.keys(all)[0]||'ch:0';
   $('#ps').textContent='PS '+(chat.startsWith('dm:')?dmName(chat):all[chat]||'Mesh')+'>';
-  const people=el('button','add'+(book?' on':''),'Contacts');people.onclick=()=>showBook(!book);
+  const people=el('button','add'+(book&&!dash?' on':''),'Contacts');people.onclick=()=>showBook(dash||!book);
   const tl=el('button','tl'+(lapse?' on':''),'Time-lapse');tl.onclick=()=>showLapse(!lapse);
   const dms=[...unread].filter(c=>c.startsWith('dm:')).length;
-  const dm=el('button',!book&&!lapse&&(inbox||chat.startsWith('dm:'))?'on':'','Direct'+(dms?' ('+dms+')':''));dm.onclick=()=>showInbox(true);
-  $('#tabs').replaceChildren(tl,...Object.entries(all).filter(([v])=>v.startsWith('ch:')).map(([v,t])=>{const o=el('button',v==chat&&!book&&!lapse&&!inbox?'on':'',t+(unread.has(v)?' •':''));o.onclick=()=>pick(v);return o}),dm,people)}
+  const dm=el('button',!book&&!lapse&&!dash&&(inbox||chat.startsWith('dm:'))?'on':'','Direct'+(dms?' ('+dms+')':''));dm.onclick=()=>showInbox(true);
+  const st=el('button','tl'+(dash?' on':''),'Stats');st.onclick=()=>showDash(!dash);$('#tabs').replaceChildren(tl,st,...Object.entries(all).filter(([v])=>v.startsWith('ch:')).map(([v,t])=>{const o=el('button',v==chat&&!book&&!lapse&&!inbox&&!dash?'on':'',t+(unread.has(v)?' •':''));o.onclick=()=>pick(v);return o}),dm,people)}
 const ago=t=>{if(!t)return 'not heard lately';const m=Math.floor((Date.now()/1000-t)/60);return m<1?'heard just now':m<60?'heard '+m+' min ago':m<1440?'heard '+Math.floor(m/60)+' h ago':'heard '+Math.floor(m/1440)+' d ago'};
+function teleBtn(n){const b=el('button','btn','Telemetry');b.onclick=e=>{e.stopPropagation();showTele(n.key)};return b}
+$('#health').onclick=()=>showTele('');
 function drawPeople(){if(!book)return;const all=Object.values(nodes).filter(n=>!banned(n)),by=(a,b)=>(b.heard||0)-(a.heard||0)||a.name.localeCompare(b.name);
   const mine=all.filter(n=>n.contact&&(n.type==1||n.type==3)).sort((a,b)=>a.name.localeCompare(b.name)),near=all.filter(n=>!n.contact&&(n.type==1||n.type==3)).sort(by);
   const row=(n,added)=>{const d=el('div','person'+(added?' open':'')),t=el('span',null,n.name);
     t.append(el('small',null,(n.type==3?'Room server · ':'')+ago(n.heard)));d.append(t);
-    if(added){d.append(el('span','btn','Message'));const x=el('button','btn del'+(doomed==n.key?' sure':''),doomed==n.key?'Sure?':'Remove');
+    if(added){d.append(el('span','btn','Message'),teleBtn(n));const x=el('button','btn del'+(doomed==n.key?' sure':''),doomed==n.key?'Sure?':'Remove');
       x.onclick=e=>{e.stopPropagation();if(doomed==n.key){doomed=null;opened.delete(n.key);post({t:'remove',key:n.key})}
         else{doomed=n.key;setTimeout(()=>{if(doomed==n.key){doomed=null;drawPeople()}},4000)}drawPeople()};d.append(x);d.onclick=()=>{opened.add(n.key);pick('dm:'+n.key);$('#text').focus()}}
     else{const b=el('button','btn','Add');b.onclick=()=>post({t:'add',key:n.key});d.append(b)}return d};
+  const relays=all.filter(n=>n.type==2).sort((a,b)=>!!b.contact-!!a.contact||by(a,b)),shownRelays=relays.slice(0,40);
   $('#names').replaceChildren(el('h3',null,'Your contacts ('+mine.length+')'),...(mine.length?mine.map(n=>row(n,true)):[el('div','empty','None yet')]),
     el('h3',null,'Heard nearby ('+near.length+')'),...(near.length?near.map(n=>row(n,false)):[el('div','empty','Nobody new. People appear here when your radio hears their advert.')]),
+    ...(relays.length?[el('h3',null,'Repeaters ('+(relays.length>40?'40 of ':'')+relays.length+')'),...shownRelays.map(n=>{const d=el('div','person'),t=el('span',null,n.name);t.append(el('small',null,(n.contact?'In contacts · ':'')+ago(n.heard)));d.append(t,teleBtn(n));return d})]:[]),
     ...(blocked.length?[el('h3',null,'Blocked ('+blocked.length+')'),...blocked.map(b=>{const d=el('div','person'),t=el('span',null,b.name||b.key.slice(0,12)),x=el('button','btn','Unblock');
       t.append(el('small',null,'Messages hidden'));x.onclick=()=>post({t:'block',on:false,name:b.name,key:b.key});d.append(t,x);return d})]:[]))}
 function summary(m){
@@ -426,13 +491,15 @@ function status(t){const s=$('#status');s.lastChild.textContent=t;s.className=/^
 function error(t){const e=$('#err');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
 const on={
   all(d){if(build&&d.build!=build)return location.reload();build=d.build;const k=d.kindle,kb=$('#kindle');kb.hidden=!k;if(k)kb.replaceChildren(el('span','label','Phone app and Kindle'),el('b',null,k.ip?'http://'+k.ip+':'+k.port:'Connect this PC to your network'),el('small',null,'PIN '+k.pin));
-    viaPC=!PHONE&&d.sound!=null;if(viaPC){sound=d.sound;drawBell()}blocked=d.blocked||[];me=d.me;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
+    viaPC=!PHONE&&d.sound!=null;if(viaPC){sound=d.sound;drawBell()}blocked=d.blocked||[];me=d.me;own=(d.telemetry||{}).own||{};others=(d.telemetry||{}).others||{};asking=(d.telemetry||{}).busy||null;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
     status(d.status);drawMe();if(!has(me)&&!asked){asked=true;showStation(true)}drawChats();drawList(true);drawPeople();if(inbox)drawInbox();if(lapse)load(false)},
   status, error,
   sound(v){if(PHONE)return;sound=v;drawBell()},
   me(d){me=d;drawMe();if(!$('#station').hidden)showStation(!(me.own&&!$('#aim').hidden))},
+  own(d){own=d;readout();if(teleFor===''){if(Date.now()-tele4>300000){tele4=Date.now();getTeleLog()}else drawTele()}},
+  tele(d){others=d.others;asking=d.busy;if(teleFor)drawTele()},
   channels(d){channels=d;drawChats();drawList()},
-  node(n){const fresh=!nodes[n.key]||nodes[n.key].name!=n.name||nodes[n.key].contact!=n.contact;nodes[n.key]=n;drawNode(n);if(fresh){drawChats();drawPeople()}},
+  node(n){const fresh=!nodes[n.key]||nodes[n.key].name!=n.name||nodes[n.key].contact!=n.contact;nodes[n.key]=n;drawNode(n);if(fresh){drawChats();drawPeople();if(teleFor==n.key)drawTele()}},
   note(t){error(t);$('#link').value=''},
   message(m){msgs.push(m);if(!m.mine)chime(m.chat.startsWith('dm:'));const live=!lapse&&!inbox&&(PHONE?onMap()&&!!m.path:m.mine||!!m.path);
     if(PHONE&&!m.mine&&m.chat.startsWith('ch:')&&(m.chat!=chat||inbox||book||onMap()))unread.add(m.chat);
@@ -459,7 +526,7 @@ function connect(){clearTimeout(retry);if(PHONE&&document.hidden)return;const s=
 // The phone lets go while it is in your pocket, and catches up when you open it again
 if(PHONE)document.addEventListener('visibilitychange',()=>{if(document.hidden)ws.close();else if(ws.readyState>1){status('Reconnecting');connect()}});
 // The phone's back button: true if there was something to step back from
-function phoneBack(){if($('#menu').style.display=='block')closeMenu();else if(onMap())$('#tolist').click();else if(chat.startsWith('dm:')&&!inbox&&!book)showInbox(true);
+function phoneBack(){if(teleFor!=null)hideTele();else if(dash)showDash(false);else if($('#menu').style.display=='block')closeMenu();else if(onMap())$('#tolist').click();else if(chat.startsWith('dm:')&&!inbox&&!book)showInbox(true);
   else if(inbox||book)pick(Object.keys(chats()).find(k=>k.startsWith('ch:'))||'ch:0');else return false;return true}
 $('#text').oninput=e=>$('#count').textContent=130-e.target.value.length;
 $('#form').onsubmit=e=>{e.preventDefault();const t=$('#text').value.trim();if(!t||ws.readyState!=1)return;
@@ -476,7 +543,7 @@ $('#link').onkeydown=e=>{if(e.key=='Enter')$('#addlink').click()};
 // ---- direct messages ----
 let inbox=false;const unread=new Set();
 const dmName=c=>{const k=c.slice(3);if(nodes[k])return nodes[k].name;const m=msgs.find(x=>x.chat==c&&!x.mine);return m?m.sender:k.slice(0,8)};
-function showInbox(v){if(v){if(lapse)showLapse(false);showBook(false);clearRoute();post({t:'contacts'})}
+function showInbox(v){if(v){if(dash)showDash(false);if(lapse)showLapse(false);showBook(false);clearRoute();post({t:'contacts'})}
   inbox=v;$('#inbox').hidden=!v;$('#list').hidden=v;$('#form').hidden=v;if(v)drawInbox();drawChats()}
 function drawInbox(){const last={};for(const m of msgs)if(m.chat.startsWith('dm:'))last[m.chat]=m;
   const row=(c,sub,action)=>{const d=el('div','person open'),t=el('span',null,dmName(c)+(unread.has(c)?'  •':''));t.append(el('small',null,sub));d.append(t);d.onclick=()=>{opened.add(c.slice(3));pick(c);$('#text').focus()};return d};
@@ -494,7 +561,7 @@ function hold(d,m){let timer=null,held=false,x0=0,y0=0;
   d.onpointerup=d.onpointerleave=d.onpointercancel=stop;
   d.oncontextmenu=e=>{e.preventDefault();stop();menu(m,e.clientX,e.clientY)};
   d.onclick=()=>{if(held){held=false;return}view(m)}}
-function view(m){if(lapse)showLapse(false);setMap(true);picked=m.id;drawList();showRoute(m,true)}
+function view(m){if(dash)showDash(false);if(lapse)showLapse(false);setMap(true);picked=m.id;drawList();showRoute(m,true)}
 function copy(t){if(navigator.clipboard)return navigator.clipboard.writeText(t);const a=el('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
 function closeMenu(){$('#menu').style.display='none'}
 function place(x,y){const b=$('#menu');b.style.display='block';b.style.left=Math.max(8,Math.min(x,innerWidth-b.offsetWidth-8))+'px';b.style.top=Math.max(8,Math.min(y,innerHeight-b.offsetHeight-8))+'px'}
@@ -518,11 +585,64 @@ function details(m){const l=el('dl'),add=(k,v)=>l.append(el('dt',null,k),el('dd'
 addEventListener('pointerdown',e=>{if(!$('#menu').contains(e.target))closeMenu()},true);
 addEventListener('keydown',e=>{if(e.key=='Escape')closeMenu()});
 
+// ---- stats screen ----
+let dash=false,dashHours=24,dashView='traffic',stats=null,dashAsk=0;
+const GREEN='#16c60c',ORANGE='#f07a2c',YELLOW='#f4dc4a',VIEWS={
+  traffic:['Traffic','packets per hour',0,[['heard','Heard',GREEN],['sent','Sent by you',ORANGE]]],
+  rssi:['Signal','dBm',0,[['rssi','Average signal',GREEN]]],snr:['SNR','dB',1,[['snr','Average SNR',GREEN]]],
+  noise:['Noise','dBm',0,[['noise','Background noise',ORANGE]]],air:['Airtime','% of the time',1,[['rxair','Receiving',GREEN],['txair','Sending',ORANGE]]],
+  battery:['Battery','V',2,[['battery','Battery',YELLOW]]]};
+const SPANS={6:'6 hours',24:'Day',168:'Week',720:'Month'};
+function showDash(v){if(v&&lapse)showLapse(false);if(v&&teleFor!=null)hideTele();if(v)showStation(false);dash=v;document.documentElement.classList.toggle('stats',v);$('#dash').hidden=!v;if(v){drawDash();getDash()}drawChats()}
+async function getDash(){const n=++dashAsk;try{const r=await fetch('/stats?hours='+dashHours);if(!r.ok)throw 0;const d=await r.json();if(n!=dashAsk)return;stats=d}catch(e){if(n==dashAsk&&dash)error('Could not get the stats.');return}if(dash)drawDash()}
+setInterval(()=>{if(dash&&!document.hidden)getDash()},60000);addEventListener('resize',()=>{if(dash)drawDash()});
+const meter=(part,color)=>{const m=el('div','meter');m.style.setProperty('--w',Math.max(0,Math.min(100,part*100)).toFixed(1)+'%');m.style.setProperty('--c',color);return m};
+const airSay=ms=>ms<1000?Math.round(ms)+' ms':ms<60000?(ms/1000).toFixed(1)+' s':lasting(ms/1000);
+function when(t){const d=new Date(t*1000),hm=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});return dashHours<=24?hm:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+(dashHours==168?' '+hm:'')}
+function chart(){const [name,unit,places,lines]=VIEWS[dashView],box=el('div','plot'),say=el('div','say');box.append(el('h3',null,name+', '+unit),say);
+  const got=lines.map(([k])=>stats.series[k]),flat=got.flat().filter(v=>v!=null);
+  const tell=i=>{say.replaceChildren(...lines.map(([,label,color],j)=>{const s=el('span'),q=el('i');q.style.background=color;const seen=got[j].filter(v=>v!=null),v=i==null?(seen.length?seen.reduce((a,b)=>a+b,0)/seen.length:null):got[j][i];s.append(q,label+' '+(v==null?'--':v.toFixed(places))+(i==null&&v!=null&&!label.startsWith('Average')?' average':''));return s}),el('span',null,i==null?'':when(stats.start+i*stats.step)+' to '+when(stats.start+(i+1)*stats.step)))};
+  if(!flat.length){box.append(el('p',null,'Nothing recorded for this yet. It fills in while MeshReplay is connected to your radio.'));return box}
+  tell(null);const W=Math.max(280,$('#dash').clientWidth-(PHONE?30:62)),H=PHONE?210:250,L=44,R=8,T=10,B=24,zero=dashView=='traffic'||dashView=='air';
+  let lo=zero?0:Math.min(...flat),hi=Math.max(...flat);const least=dashView=='battery'?.2:dashView=='air'?1:zero?10:6;if(!zero){const p=Math.max((hi-lo)*.12,(least-(hi-lo))/2);lo-=p;hi+=p}else hi=Math.max(hi*1.08,least);
+  const raw=(hi-lo)/4,mag=10**Math.floor(Math.log10(raw)),tick=[1,2,2.5,5,10].map(f=>f*mag).find(f=>f>=raw);
+  const n=got[0].length,X=i=>L+(i+.5)/n*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B),NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');
+  const put=(tag,a,text)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(text!=null)e.textContent=text;s.append(e);return e};
+  s.setAttribute('viewBox','0 0 '+W+' '+H);s.setAttribute('role','img');s.setAttribute('aria-label',name+' over the last '+SPANS[dashHours].toLowerCase());
+  for(let v=Math.ceil(lo/tick)*tick;v<=hi;v+=tick){put('path',{d:'M'+L+' '+Y(v)+'H'+(W-R),stroke:'#2c2c2c','stroke-dasharray':'3 4'});put('text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},String(+v.toFixed(2)))}
+  const marks=W<500?3:6;for(let k=0;k<=marks;k++)put('text',{x:L+k/marks*(W-L-R),y:H-6,'text-anchor':k==0?'start':k==marks?'end':'middle'},k==marks?'now':when(stats.start+k/marks*n*stats.step));
+  lines.forEach(([,,color],j)=>{let run=[];const end=()=>{if(!run.length)return;const d=run.map((p,q)=>(q?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+      if(run.length==1)put('circle',{cx:run[0][0],cy:run[0][1],r:2,fill:color});else{if(zero)put('path',{d:d+'L'+run[run.length-1][0]+' '+Y(0)+'L'+run[0][0]+' '+Y(0)+'Z',fill:color,opacity:.16});put('path',{d,stroke:color,'stroke-width':1.6,fill:'none','stroke-linejoin':'round'})}run=[]};
+    got[j].forEach((v,i)=>v==null?end():run.push([X(i),Y(v)]));end()});
+  const line=put('path',{d:'',stroke:'#8a8a8a','stroke-dasharray':'2 3'}),move=e=>{const r=s.getBoundingClientRect(),i=Math.floor(((e.clientX-r.left)/r.width*W-L)/(W-L-R)*n);if(i<0||i>=n)return;line.setAttribute('d','M'+X(i)+' '+T+'V'+(H-B));tell(i)};
+  s.onpointermove=move;s.onpointerdown=move;s.onpointerleave=()=>{line.setAttribute('d','');tell(null)};
+  box.append(s,el('p',null,'Gaps are when MeshReplay was closed or had nothing to show.'));return box}
+function grid(head,body){const t=el('table'),h=el('tr');h.append(...head.map(([x,c])=>el('th',c||null,x)));t.append(h);for(const r of body){const tr=el('tr');tr.append(...r.map(([x,c])=>{const d=el('td',c||null,typeof x=='object'?null:x);if(typeof x=='object')d.append(x);return d}));t.append(tr)}return t}
+function saveCsv(){const keys=Object.keys(stats.series),rows=[['time',...keys].join(',')];stats.series.heard.forEach((_,i)=>rows.push([new Date((stats.start+i*stats.step)*1000).toISOString(),...keys.map(k=>stats.series[k][i]??'')].join(',')));
+  const a=el('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='meshreplay-stats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function drawDash(){const box=$('#dash'),at=box.scrollTop,bar=el('div','bar'),btn=(t,on,fn,c)=>{const b=el('button','btn'+(on?' on':'')+(c?' '+c:''),t);b.onclick=fn;return b};
+  bar.append(el('b',null,'PS Mesh:\\> stats'),...Object.entries(SPANS).map(([h,t])=>btn(t,h==dashHours,()=>{dashHours=+h;drawDash();getDash()})));
+  if(stats)bar.append(btn('Save CSV',false,saveCsv,'csv'));bar.append(btn('Close',false,()=>showDash(false)));
+  if(!stats)return box.replaceChildren(bar,el('p',null,'Working it out...'));
+  const row=n=>stats.table.find(r=>r.name==n),big=el('div','big'),card=(name,text,part,color)=>{const d=el('div');d.append(el('span',null,name),el('b',null,text),meter(part,color));big.append(d)};
+  const sig=row('Signal of packets'),snr=row('SNR of packets'),noise=own.noise_floor??(row('Background noise')||{}).latest,mv=own.battery_mv;
+  card('Last signal',sig?sig.latest+' dBm':'--',sig?(sig.latest+130)/90:0,GREEN);card('Last SNR',snr?snr.latest+' dB':'--',snr?(snr.latest+20)/35:0,GREEN);
+  card('Noise',noise!=null?noise+' dBm':'--',noise!=null?(noise+130)/70:0,ORANGE);card('Battery',mv?(mv/1000).toFixed(2)+' V'+(own.percent!=null?' '+own.percent+'%':''):'--',own.percent!=null?own.percent/100:0,own.percent<20?'#e74856':YELLOW);
+  const pick=el('div','bar');pick.append(...Object.entries(VIEWS).map(([k,v])=>btn(v[0],k==dashView,()=>{dashView=k;drawDash()})));
+  const two=el('div','two'),a=el('div'),b=el('div'),most=stats.kinds.length?stats.kinds[0].count:1,air=stats.kinds.reduce((s,k)=>s+k.ms,0);
+  a.append(el('h3',null,'What was heard: '+num(stats.total)+' packets'),stats.kinds.length?grid([['Type'],['','b'],['Packets'],['Share'],['Airtime']],stats.kinds.map(k=>[[k.name],[meter(k.count/most,GREEN),'b'],[num(k.count)],[(k.count/stats.total*100).toFixed(1)+'%'],[k.ms?airSay(k.ms):'--']])):el('p',null,'Nothing heard in this time.'));
+  if(stats.kinds.length)a.append(el('p',null,air?'Airtime is estimated: '+airSay(air)+' in total'+(stats.timed<stats.total?', from the '+num(stats.timed)+' packets with a recorded size.':'.'):'Airtime is estimated from packet size. None of these packets have one recorded.'));
+  const top=stats.near.length?stats.near[0].count:1;
+  b.append(el('h3',null,'Repeaters you hear directly'),stats.near.length?grid([['Repeater'],['','b'],['Packets'],['SNR']],stats.near.map(r=>[[r.name+(r.guess?' ?':'')],[meter(r.count/top,ORANGE),'b'],[num(r.count)],[r.snr==null?'--':r.snr.toFixed(1)]])):el('p',null,'None in this time.'));
+  if(stats.near.some(r=>r.guess))b.append(el('p',null,'? means more than one repeater shares that short ID, so this is the nearest match.'));
+  two.append(a,b);const full=el('div','full'),f=(v,r)=>v==null?'--':String(+v.toFixed(r.unit=='V'?2:r.unit?1:0));
+  full.append(el('h3',null,'Last 24 hours'),grid([['Measurement'],['Latest'],['1h avg','h1'],['24h avg'],['Low'],['High']],stats.table.map(r=>[[r.name+(r.unit?', '+r.unit:'')],[f(r.latest,r)],[f(r.hour,r),'h1'],[f(r.day,r)],[f(r.low,r)],[f(r.high,r)]])));
+  box.replaceChildren(bar,big,pick,chart(),two,full);box.scrollTop=at}
 // ---- time-lapse ----
 let lapse=false,events=[],head=0,playing=false,speed=1,hours=24,last=0,shots=[],totals=new Map(),done=0;
 const RUN=60000;   // a whole range plays in one minute at 1x
 const span=()=>events.length?[events[0].t,Math.max(events[events.length-1].t,events[0].t+1)]:[0,1];
-function showLapse(v){if(v)setMap(true);lapse=v;focus=null;playing=false;$('#go').textContent='Play';$('#play').classList.toggle('open',v);if(v){picked=null;clearRoute();load(true)}drawChats()}
+function showLapse(v){if(v&&dash)showDash(false);if(v)setMap(true);lapse=v;focus=null;playing=false;$('#go').textContent='Play';$('#play').classList.toggle('open',v);if(v){picked=null;clearRoute();load(true)}drawChats()}
 async function load(fit){const want=hours,fresh=await(await fetch('/log?hours='+hours)).json();if(want!=hours||(playing&&!fit))return;events=fresh;playing=false;$('#go').textContent='Play';head=span()[1];rebuild();
   if(!fit)return;const b=new maplibregl.LngLatBounds();let n=0;
   for(const s of shown()[0])for(const ll of [s.a,s.b]){b.extend([ll[1],ll[0]]);n++}

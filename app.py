@@ -4,7 +4,8 @@ from urllib.parse import urlparse, parse_qs
 from collections import deque
 from pathlib import Path
 from aiohttp import web, WSMsgType, ClientSession, ClientTimeout
-import offline, kindle
+import offline, kindle, stats
+from telemetry import Telemetry
 try:
     import winsound
 except ImportError:      # not Windows: the page plays the sound itself
@@ -25,7 +26,7 @@ ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
 
 def build():
     """Changes whenever the app's files are updated."""
-    return max(int((HERE / f).stat().st_mtime) for f in ("app.py", "kindle.py", "offline.py", "static/index.html"))
+    return max(int((HERE / f).stat().st_mtime) for f in ("app.py", "kindle.py", "offline.py", "telemetry.py", "stats.py", "static/index.html"))
 
 
 BUILD = build()
@@ -54,6 +55,9 @@ class Hub:
         self.last_ping = {}
         self.kindle = None
         self.quitting = False
+        self.telemetry = Telemetry(self)
+        self.jobs = set()
+        self.radio = {}                     # frequency, bandwidth and so on, for working out airtime
         self.blocked = []                   # [{"name": ..., "key": public key or ""}]
         try:
             self.blocked = [{"name": str(b["name"]), "key": str(b["key"])} for b in json.loads(BLOCKED.read_text(encoding="utf-8"))]
@@ -86,7 +90,7 @@ class Hub:
     def snapshot(self):
         return {"build": BUILD, "status": self.status, "me": self.me, "nodes": list(self.nodes.values()),
                 "channels": self.channels, "messages": self.visible()[-300:], "blocked": self.blocked,
-                "sound": self.sound if winsound else None,
+                "sound": self.sound if winsound else None, "telemetry": self.telemetry.snapshot(),
                 "kindle": self.kindle and {**self.kindle, "ip": kindle.lan_address()}}
 
     def place(self):
@@ -273,6 +277,11 @@ class Hub:
             return
         e = {"t": int(time.time()), "k": kind, "n": p.get("path_len", 0), "p": p.get("path", ""),
              "s": p.get("path_hash_size", 1), "snr": p.get("snr")}
+        if p.get("rssi") is not None:
+            e["r"] = p["rssi"]
+        ms = stats.airtime(p.get("payload_length"), self.radio.get("sf"), self.radio.get("bw"), self.radio.get("cr"))
+        if ms:
+            e["ms"] = ms
         if kind == 4 and p.get("adv_key"):
             e.update(key=p["adv_key"], who=p.get("adv_name"), ll=[p.get("adv_lat") or 0, p.get("adv_lon") or 0])
         elif p.get("message"):
@@ -495,6 +504,7 @@ class Hub:
                    "lat": info.get("adv_lat", 0), "lon": info.get("adv_lon", 0)}
         self.place()
         await self.push("me", self.me)
+        self.radio = {k: info.get("radio_" + k) for k in ("freq", "bw", "sf", "cr")}
         await mc.commands.set_time(int(time.time()))
 
         await mc.ensure_contacts()
@@ -568,6 +578,10 @@ def make_app(hub):
                         await hub.set_station(str(d.get("name", "")), d.get("lat"), d.get("lon"))
                     elif d["t"] == "block":
                         await hub.set_blocked(str(d.get("name", "")), str(d.get("key", "")), bool(d.get("on")))
+                    elif d["t"] == "telemetry":     # takes a while, so do not hold up other messages
+                        job = asyncio.create_task(hub.telemetry.ask(str(d.get("key", "")), str(d.get("password", ""))))
+                        hub.jobs.add(job)
+                        job.add_done_callback(hub.jobs.discard)
                     elif d["t"] == "sound":
                         await hub.set_sound(d.get("mode"))
                     elif d["t"] == "contacts":
@@ -602,6 +616,8 @@ def make_app(hub):
     app.router.add_get("/ws", socket)
     app.router.add_static("/static", HERE / "static")
     offline.add_routes(app)
+    hub.telemetry.add_routes(app)
+    stats.add_routes(app, hub, lambda: LOG)
 
     def share(other):
         """Lend the full window to the home Wi-Fi port, for the phone app. That port checks the PIN first."""
@@ -610,6 +626,8 @@ def make_app(hub):
         other.router.add_get("/log", log)
         other.router.add_static("/static", HERE / "static")
         offline.add_routes(other)
+        hub.telemetry.add_routes(other)
+        stats.add_routes(other, hub, lambda: LOG)
 
     hub.share = share
     return app
@@ -669,6 +687,9 @@ async def main():
         print("The old copy did not close. Restart the PC and try again.")
         return
     reader = await kindle.start(hub)
+    if not args.demo:
+        hub.telemetry.load()
+        hub.jobs.add(asyncio.create_task(hub.telemetry.run()))
     if not args.no_window:
         open_window()
     work = asyncio.create_task(asyncio.Event().wait() if args.demo else hub.run_radio(args))

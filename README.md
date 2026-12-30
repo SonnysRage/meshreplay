@@ -8,7 +8,7 @@
 <img src="https://img.shields.io/badge/licence-MIT-c9a45c?style=flat-square&labelColor=141311" alt="MIT licence">
 </p>
 
-![A day of mesh traffic replayed as arcs on a black and green radar map](docs/timelapse.jpg)
+![A day of mesh traffic replayed as arcs on a black radar map with yellow outlines](docs/timelapse.jpg)
 
 MeshReplay connects to your radio over Bluetooth and records what it hears. It draws the route each message took from repeater to repeater, and lets you play back the last hour, day, week or month. You can send messages from it too.
 
@@ -32,6 +32,16 @@ On a busy mesh there can be thousands of links, so it starts with the busiest 40
 
 MeshCore packets only carry a short code for each repeater. When several share a code, MeshReplay picks the likeliest one, so some long links may be wrong.
 
+### See how your radio is doing
+
+The **Stats** tab charts packets heard and sent, signal, SNR, noise, airtime and battery over the last 6 hours, day, week or month. Below the chart are the types of packet heard, the repeaters you hear directly and a table of averages, lows and highs. **Save CSV** exports the chart data.
+
+![Charts and tables of packets, signal, noise and battery](docs/stats.jpg)
+
+Your own radio is read over Bluetooth once a minute, which uses no airtime. History only builds up while MeshReplay is open. Airtime by packet type and battery percentage are estimates, and older radio firmware may not report everything.
+
+To check another radio, open **Contacts**, press **Telemetry** next to it, then **Request telemetry**. It has to be in your contacts, and many won't answer: repeaters often need a password, and people have to allow it. Requests use shared airtime, so MeshReplay only sends one when you ask.
+
 ### Channels and direct messages
 
 Read and reply to channels and people in one window. Your own messages show how many repeats were heard, or when a direct message was delivered. Right-click a message to reply, copy it or see its details.
@@ -48,7 +58,7 @@ Channel messages only carry a name, so someone who changes theirs could get arou
 
 ### A radar-style map
 
-- Flat and black, with coastlines and borders in green, and messages and menus styled like a terminal
+- Flat and black, with yellow coastlines and borders, faint waves on the sea, and messages and menus styled like a terminal
 - County borders for the UK and country borders elsewhere, built in so they work offline
 - Roads, lakes and smaller towns that only appear as you zoom in
 - Live MGRS grid reference under your mouse
@@ -97,7 +107,7 @@ Your name comes from your radio. You can change it here or later under **Contact
 
 ## Android app
 
-Use MeshReplay from your phone while the radio stays connected to your PC: messages, contacts, the map and the time-lapse.
+Use MeshReplay from your phone while the radio stays connected to your PC: messages, contacts, the map, the time-lapse and stats.
 
 ![Messages, a signal path and the time-lapse on a phone](docs/phone.jpg)
 
@@ -141,7 +151,8 @@ There's no account and no tracking. These stay in the MeshReplay folder on your 
 | File | What's in it |
 |---|---|
 | `history.json` | Messages and contacts |
-| `packets.jsonl` | Every packet heard, for the time-lapse |
+| `packets.jsonl` | Every packet heard, for the time-lapse and stats |
+| `telemetry.jsonl` | Your radio's battery, noise and airtime readings, for the last month |
 | `station.json` | Your location, if you set one |
 | `blocked.json` | People you've blocked |
 | `kindle_pin.json` | The PIN for the phone app and Kindle page |

@@ -3,6 +3,7 @@ station.json
 history.json
 history.tmp
 packets.jsonl
+telemetry.jsonl
 kindle_pin.json
 sound_off
 sound_mode

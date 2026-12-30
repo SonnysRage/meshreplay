@@ -2,7 +2,7 @@
 
 
 async def load(hub):
-    import json, random, sys, time
+    import json, math, random, sys, time
     app = sys.modules["__main__"]
     random.seed(4)
     now = int(time.time())
@@ -29,7 +29,11 @@ async def load(hub):
     for i in range(240):
         who, path = random.choice(routes)
         lines.append(json.dumps({"t": now - 82800 + i * 340, "k": 5, "n": len(path) // 2, "p": path, "s": 1,
-                                 "snr": round(random.uniform(-9, 9), 2), "text": f"{who}: test {i}"}))
+                                 "snr": round(random.uniform(-9, 9), 2), "text": f"{who}: test {i}", "r": random.randint(-118, -72), "ms": random.randint(320, 900)}))
+    for i in range(160):                         # and some of the other kinds of packet
+        lines.append(json.dumps({"t": now - 82000 + i * 510, "k": random.choice([0, 1, 2, 2, 3, 4, 4, 8]), "n": 0, "p": "", "s": 1,
+                                 "snr": round(random.uniform(-9, 9), 2), "r": random.randint(-118, -72), "ms": random.randint(200, 700)}))
+    lines.sort(key=lambda x: json.loads(x)["t"])
     app.LOG.write_text("\n".join(lines) + "\n")
 
     hear = lambda text, path, snr, ch=0: hub.on_channel(
@@ -46,3 +50,12 @@ async def load(hub):
     await hear("Alex: Signal is great from the headland today", "773322", 6.75)
     for m, ago in zip(hub.messages, (5400, 4100, 3900, 3000, 1500, 1320, 240)):
         m["time"] = now - ago
+
+    # our own radio's readings
+    sent, tele = 0, hub.telemetry
+    for i in range(288):
+        sent += random.choice([0, 0, 0, 1, 2])
+        tele.history.append({"t": now - 86100 + i * 300, "mv": round(4160 - i * 0.9 + 12 * math.sin(i / 9)), "sent": sent,
+                             "noise": -112 + round(4 * math.sin(i / 14)), "rxa": i * 14 + sent, "txa": sent // 2})
+    tele.own = {"battery_mv": 3912, "percent": 70, "uptime_secs": 186400, "noise_floor": -112, "last_rssi": -94, "last_snr": 6.25,
+                "tx_air_secs": 230, "rx_air_secs": 5230, "recv": 18233, "sent": 412, "queue_len": 0, "time": now}
