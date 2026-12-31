@@ -33,6 +33,14 @@ async def load(hub):
     for i in range(160):                         # and some of the other kinds of packet
         lines.append(json.dumps({"t": now - 82000 + i * 510, "k": random.choice([0, 1, 2, 2, 3, 4, 4, 8]), "n": 0, "p": "", "s": 1,
                                  "snr": round(random.uniform(-9, 9), 2), "r": random.randint(-118, -72), "ms": random.randint(200, 700)}))
+    relays = [("11", -88), ("22", -97), ("44", -104), ("55", -113), ("88", -119)]    # recent ones, for the signal waterfall
+    for i in range(330):
+        last, usual = random.choice(relays)
+        r = round(random.gauss(usual, 2.2))
+        path = random.choice(["", "33", "77", "3377"]) + last
+        lines.append(json.dumps({"t": now - round(10500 * (i / 330) ** 2.2) - 8, "k": random.choice([5, 5, 2, 4, 6]), "n": len(path) // 2,
+                                 "p": path, "s": 1, "snr": max(-13, min(12, round((r + 110) / 1.6 + random.uniform(-2, 2), 2))),
+                                 "r": r, "ms": random.randint(300, 1100), "f": 1}))
     lines.sort(key=lambda x: json.loads(x)["t"])
     app.LOG.write_text("\n".join(lines) + "\n")
 

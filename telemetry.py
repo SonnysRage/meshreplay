@@ -1,5 +1,6 @@
 """Radio health: our own radio's readings over Bluetooth, and one-off requests to other radios over the mesh."""
 import asyncio, json, time
+from collections import deque
 from pathlib import Path
 from aiohttp import web
 
@@ -27,6 +28,7 @@ class Telemetry:
     def __init__(self, hub):
         self.hub, self.own, self.others, self.history = hub, {}, {}, []
         self.busy, self.asked, self.saved, self.file = None, {}, 0, FILE
+        self.minute = deque(maxlen=200)     # noise at every reading, for the waterfall
 
     def load(self):
         try:
@@ -64,6 +66,8 @@ class Telemetry:
     async def keep(self, got):
         now = int(time.time())
         self.own = {**got, "percent": percent(got.get("battery_mv")), "time": now}
+        if got.get("noise_floor") is not None:
+            self.minute.append({"t": now, "noise": got["noise_floor"]})
         if now - self.saved >= 300:
             self.saved = now
             e = {"t": now, "mv": got.get("battery_mv"), "noise": got.get("noise_floor"), "sent": got.get("sent"),

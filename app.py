@@ -4,7 +4,7 @@ from urllib.parse import urlparse, parse_qs
 from collections import deque
 from pathlib import Path
 from aiohttp import web, WSMsgType, ClientSession, ClientTimeout
-import offline, kindle, stats
+import offline, kindle, stats, signals
 from telemetry import Telemetry
 try:
     import winsound
@@ -26,7 +26,7 @@ ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
 
 def build():
     """Changes whenever the app's files are updated."""
-    return max(int((HERE / f).stat().st_mtime) for f in ("app.py", "kindle.py", "offline.py", "telemetry.py", "stats.py", "static/index.html"))
+    return max(int((HERE / f).stat().st_mtime) for f in ("app.py", "kindle.py", "offline.py", "telemetry.py", "stats.py", "signals.py", "static/index.html"))
 
 
 BUILD = build()
@@ -282,12 +282,15 @@ class Hub:
         ms = stats.airtime(p.get("payload_length"), self.radio.get("sf"), self.radio.get("bw"), self.radio.get("cr"))
         if ms:
             e["ms"] = ms
+        if p.get("route_type") in (0, 1, 2, 3):
+            e["f"] = int(p["route_type"] < 2)       # 1: flooded, 0: sent along a set route
         if kind == 4 and p.get("adv_key"):
             e.update(key=p["adv_key"], who=p.get("adv_name"), ll=[p.get("adv_lat") or 0, p.get("adv_lon") or 0])
         elif p.get("message"):
             e["text"] = p["message"]
         with open(LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps(e) + "\n")
+        return e
 
     def replay(self, hours=0, limit=20000):
         """Recorded packets, with routes worked out using every repeater known by now."""
@@ -321,7 +324,7 @@ class Hub:
         return out
 
     async def on_radio(self, p):
-        self.record(p)
+        heard = self.record(p)
         kind = p.get("payload_type")
         size = p.get("path_hash_size", 1)
         if kind == 4 and p.get("adv_key"):           # advert: learn where nodes are
@@ -341,6 +344,10 @@ class Hub:
                     if hops not in x["msg"]["repeats"]:
                         x["msg"]["repeats"].append(hops)
                         await self.changed(x["msg"])
+
+        seen = signals.view(self, heard) if heard else None     # last, so a new advert's name is already known
+        if seen:
+            await self.push("heard", seen)
 
     async def on_ack(self, p):
         m = self.acks.pop(p.get("code"), None)
@@ -618,6 +625,7 @@ def make_app(hub):
     offline.add_routes(app)
     hub.telemetry.add_routes(app)
     stats.add_routes(app, hub, lambda: LOG)
+    signals.add_routes(app, hub, lambda: LOG)
 
     def share(other):
         """Lend the full window to the home Wi-Fi port, for the phone app. That port checks the PIN first."""
@@ -628,6 +636,7 @@ def make_app(hub):
         offline.add_routes(other)
         hub.telemetry.add_routes(other)
         stats.add_routes(other, hub, lambda: LOG)
+        signals.add_routes(other, hub, lambda: LOG)
 
     hub.share = share
     return app

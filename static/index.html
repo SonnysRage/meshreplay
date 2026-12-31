@@ -210,10 +210,15 @@ header{border-width:0 0 8px;border-style:solid;border-color:transparent;border-i
 .maplibregl-ctrl-group button+button{border-top:1px dashed #5a5a5a!important}.phone .maplibregl-ctrl-group button{width:38px;height:44px}
 /* ---- telemetry ---- */
 #readout .ask{cursor:pointer}#readout .ask:hover b{color:var(--yel)}#readout .low b{color:var(--copper)}
-#tele{position:fixed;z-index:560;right:18px;top:104px;width:400px;max-height:calc(100vh - 124px);overflow-y:auto;padding:8px 12px;font:13px var(--mono);scrollbar-width:thin;scrollbar-color:#4d4d4d transparent}#tele[hidden]{display:none}
+#tele{position:fixed;z-index:560;right:18px;top:104px;width:440px;max-height:calc(100vh - 124px);overflow-y:auto;padding:8px 12px;font:13px var(--mono);scrollbar-width:thin;scrollbar-color:#4d4d4d transparent}#tele[hidden]{display:none}
 #tele .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}#tele .top b{flex:1;font-weight:400;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tele dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:0 0 10px}#tele dt{color:#9a9a9a}#tele dd{margin:0;color:#e2e2e2;text-align:right}
 #tele h3{font:12px var(--mono);color:var(--yel);margin:12px 0 4px;letter-spacing:0}#tele p{margin:6px 0 10px;color:#9a9a9a;line-height:1.5}#tele p.warn{color:var(--yel)}#tele svg{display:block;width:100%;height:72px}#tele input{width:100%;box-sizing:border-box;background:none;color:#e2e2e2;font:16px var(--mono);border:8px solid transparent;border-image:var(--dashdim) 8 round;padding:2px 6px;margin-bottom:6px;outline:none}#tele input:focus{border-image-source:var(--dashlit)}
 .phone #tele{left:8px;right:8px;top:8px;bottom:8px;width:auto;max-height:none;font-size:14px}
+/* ---- signal waterfall ---- */
+#fall .bar{display:flex;gap:6px;margin:2px 0 6px}#fall .btn.on{border-image-source:var(--dashlit)!important;color:#f2f2f2}
+#fall canvas{display:block;width:100%;height:300px;cursor:crosshair;touch-action:pan-y}#fall .say{min-height:52px;margin:6px 0 4px;color:#9a9a9a;line-height:1.35;overflow-wrap:anywhere}#fall .say b{font-weight:400;color:#f2f2f2}
+#fall .keys{display:flex;flex-wrap:wrap;gap:4px 14px;color:#9a9a9a;font-size:12px;align-items:center}#fall .keys span{display:flex;gap:6px;align-items:center}#fall .ramp{width:54px;height:8px;background:linear-gradient(90deg,#1f7a2e,#16c60c 40%,#f4dc4a 75%,#fffbe0)}#fall .dash{width:16px;border-top:2px solid #f07a2c}
+#fall+dl{border-top:1px dashed #5a5a5a;padding-top:10px;margin-top:10px!important}
 /* ---- stats screen ---- */
 #dash.card{z-index:540;left:456px;right:18px;top:18px;bottom:18px;padding:8px 14px 14px;overflow-y:auto;font:13px var(--mono);scrollbar-width:thin;scrollbar-color:#4d4d4d transparent;box-shadow:none!important}#dash[hidden]{display:none}
 .stats :is(#map,#fx,#tip,#readout,#route,#key){visibility:hidden}
@@ -323,6 +328,39 @@ let gridKey='';
 map.on('load',()=>{ready=true;drawMe();});
 for(const e of ['mousedown','wheel','touchstart'])map.on(e,()=>orbit=false);
 let cursor='';
+// ---- signal waterfall: strength across, time down, newest at the top ----
+const fall={mins:5,packets:[],noise:[],pick:null,box:null,ask:0,spots:[],note:''},FLO=-125,FHI=-70,FALLS={5:'5 min',30:'30 min',180:'3 hours'};
+const KIND={0:'Request',1:'Reply',2:'Direct message',3:'Acknowledgement',4:'Advert',5:'Channel message',6:'Channel data',7:'Login',8:'Path',9:'Trace',11:'Control'};
+const RAMP=[[-14,[31,122,46]],[-4,[22,198,12]],[5,[244,220,74]],[11,[255,251,224]]];
+function clear(snr){if(snr==null)return '120,160,120';const v=Math.max(-14,Math.min(11,snr));for(let i=1;i<RAMP.length;i++){const [a,c]=RAMP[i-1],[b,d]=RAMP[i];if(v<=b)return c.map((x,j)=>Math.round(x+(d[j]-x)*(v-a)/(b-a))).join()}}
+async function getFall(){const n=++fall.ask;try{const r=await fetch('/signals?minutes='+fall.mins);if(!r.ok)throw r.status;const d=await r.json();if(n!=fall.ask)return;fall.packets=d.packets;fall.noise=d.noise;fall.pick=null;fall.note=''}
+  catch(e){if(n!=fall.ask)return;fall.note=e==404?'Close MeshReplay, wait 30 seconds and open it again to finish the update.':'Could not get the signals.'}drawFall()}
+function fallBox(){if(fall.box)return fall.box;const b=fall.box=el('div'),bar=el('div','bar'),c=el('canvas'),keys=el('div','keys'),k=(cls,t)=>{const s=el('span');s.append(el('i',cls),t);return s};b.id='fall';
+  for(const [m,t] of Object.entries(FALLS)){const q=el('button','btn',t);q.dataset.m=m;q.onclick=()=>{fall.mins=+m;fall.pick=null;getFall();drawFall()};bar.append(q)}
+  c.setAttribute('role','img');c.setAttribute('aria-label','Strength of each packet heard, newest at the top');
+  const near=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,d=22;for(const s of fall.spots){const q=Math.hypot(x-s.x,y-Math.max(s.y,Math.min(y,s.y+s.h)));if(q<d){d=q;best=s.p}}if(best!=fall.pick){fall.pick=best;drawFall()}};
+  c.onpointermove=near;c.onpointerdown=near;c.onpointerleave=e=>{if(e.pointerType=='mouse'&&fall.pick){fall.pick=null;drawFall()}};
+  keys.append(k('ramp','clearer'),k('dash','background noise'),el('span',null,'longer = more airtime'));b.append(el('h3',null,'Signal waterfall, dBm'),bar,c,el('div','say'),keys);return b}
+function drawFall(){const b=fall.box;if(!b||!b.isConnected||teleFor!=='')return;const c=b.querySelector('canvas'),W=c.clientWidth,H=c.clientHeight,q=devicePixelRatio||1;if(!W)return;
+  if(c.width!=Math.round(W*q)||c.height!=Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
+  for(const x of b.querySelectorAll('.bar .btn'))x.classList.toggle('on',+x.dataset.m==fall.mins);
+  const g=c.getContext('2d'),now=Date.now()/1000,secs=fall.mins*60,L=44,T=20,X=v=>L+(Math.max(FLO,Math.min(FHI,v))-FLO)/(FHI-FLO)*(W-L-6),Y=t=>T+(now-t)/secs*(H-T-4);
+  g.setTransform(q,0,0,q,0,0);g.globalCompositeOperation='source-over';g.fillStyle='#050705';g.fillRect(0,0,W,H);g.font='12px Cascadia,Consolas,monospace';g.lineWidth=1;g.strokeStyle='#262b26';g.fillStyle='#9a9a9a';g.setLineDash([3,4]);
+  g.textAlign='center';for(let v=-120;v<=-80;v+=10){g.beginPath();g.moveTo(X(v),T);g.lineTo(X(v),H);g.stroke();g.fillText(v,X(v),13)}
+  g.textAlign='right';const parts=fall.mins==5?5:6;for(let i=0;i<parts;i++){const y=T+i/parts*(H-T-4),m=fall.mins*i/parts;g.beginPath();g.moveTo(L,y);g.lineTo(W,y);g.stroke();g.fillText(i?(m>=60?'-'+m/60+'h':'-'+m+'m'):'now',L-6,y+(i?4:8))}g.setLineDash([]);
+  while(fall.packets.length&&fall.packets[0].t<now-secs)fall.packets.shift();
+  g.save();g.beginPath();g.rect(L,T,W-L,H-T);g.clip();
+  fall.spots=[];g.globalCompositeOperation='lighter';
+  for(const p of fall.packets){const x=X(p.r),y=Y(p.t),h=4+(p.ms||150)/1000*(fall.mins==5?11:fall.mins==30?6:3),w=15,col=clear(p.snr),dim=p.snr==null?.5:Math.max(.45,Math.min(1,(p.snr+18)/22));
+    const s=g.createLinearGradient(x-w,0,x+w,0);s.addColorStop(0,'rgba('+col+',0)');s.addColorStop(.38,'rgba('+col+','+.22*dim+')');s.addColorStop(.5,'rgba('+col+','+dim+')');s.addColorStop(.62,'rgba('+col+','+.22*dim+')');s.addColorStop(1,'rgba('+col+',0)');
+    g.fillStyle=s;g.fillRect(x-w,y,2*w,h);fall.spots.push({x,y,h,p})}
+  g.globalCompositeOperation='source-over';
+  if(fall.noise.length){g.strokeStyle='#f07a2c';g.lineWidth=1.6;g.beginPath();let was=0;for(const [t,v] of fall.noise){const x=X(v),y=Y(t);t-was>700||!was?g.moveTo(x,y):g.lineTo(x,y);was=t}if(now-was<150)g.lineTo(X(fall.noise[fall.noise.length-1][1]),T);g.stroke()}
+  const s=fall.spots.find(s=>s.p==fall.pick);if(s){g.strokeStyle='#f2f2f2';g.lineWidth=1;g.strokeRect(s.x-9.5,s.y-3.5,19,s.h+7)}g.restore();
+  const say=b.querySelector('.say'),p=s&&s.p;if(p){const t=new Date(p.t*1000).toLocaleTimeString('en-GB');
+    say.replaceChildren(el('b',null,p.by?p.by+(p.guess?' ?':''):'Repeater not known'),' '+p.r+' dBm'+(p.snr!=null?', SNR '+p.snr:'')+(p.ms?', '+Math.round(p.ms)+' ms':''),el('br'),t+'  '+(KIND[p.k]||'Other')+(p.hops?', '+p.hops+(p.hops==1?' hop':' hops'):', direct')+(p.text?'  '+(p.who||'?')+'> '+(p.text.length>60?p.text.slice(0,60)+'...':p.text):p.who&&p.who!=p.by?'  '+p.who:''))}
+  else say.textContent=fall.note||(fall.packets.length?num(fall.packets.length)+' packets. Point at one to see who it came from.':'Nothing heard in this time.')}
+setInterval(()=>{if(teleFor===''&&!document.hidden&&(fall.mins==5||Date.now()%10000<1000))drawFall()},1000);addEventListener('resize',drawFall);
 // ---- telemetry: '' is our own radio, otherwise the key of another one ----
 let own={},others={},asking=null,teleFor=null,teleLog=[],tele4=0;
 const lasting=s=>{s=Math.round(s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'d '+h+'h':h?h+'h '+m+'m':m?m+'m':s+'s'},num=n=>n.toLocaleString('en-GB');
@@ -335,11 +373,11 @@ function graph(key,name,unit,color,scale=1,places=0){const p=teleLog.filter(e=>e
   const add=(d,c,w,dash)=>{const l=document.createElementNS(s.namespaceURI,'path');l.setAttribute('d',d);l.setAttribute('stroke',c);l.setAttribute('stroke-width',w);l.setAttribute('fill','none');l.setAttribute('vector-effect','non-scaling-stroke');if(dash)l.setAttribute('stroke-dasharray',dash);s.append(l)};
   add('M0 6H360M0 66H360M90 6V66M180 6V66M270 6V66','#2c2c2c',1,'3 4');add(path,color,1.6);return [el('h3',null,name+', last 24 hours'),s,el('p',null,'From '+lo.toFixed(places)+' to '+hi.toFixed(places)+unit)]}
 async function getTeleLog(){try{teleLog=await(await fetch('/telemetry')).json()}catch(e){teleLog=[]}if(teleFor==='')drawTele()}
-function showTele(key){teleFor=key;if(key==='')getTeleLog();drawTele();$('#tele').scrollTop=0}
+function showTele(key){teleFor=key;if(key===''){getTeleLog();getFall()}drawTele();$('#tele').scrollTop=0}
 function hideTele(){teleFor=null;$('#tele').hidden=true;$('#tele').replaceChildren()}
 function drawTele(){const box=$('#tele');if(teleFor==null){box.hidden=true;return}box.hidden=false;const n=nodes[teleFor],typed=box.querySelector('input'),pass=typed?typed.value:'',focused=typed&&document.activeElement==typed;
   const top=el('div','top'),x=el('button','btn','Close');x.onclick=hideTele;top.append(el('b',null,'PS Mesh:\\> status '+(teleFor===''?me.name||'my radio':n?n.name:'?')),x);const out=[top];
-  if(teleFor===''){
+  if(teleFor===''){out.push(fallBox());
     if(!own.time)out.push(el('p',null,'No readings yet. They appear within a minute of MeshReplay connecting to your radio.'));
     else out.push(rows([['Battery',battery(own.battery_mv,own.percent)],['Running for',own.uptime_secs!=null?lasting(own.uptime_secs):null],['Background noise',own.noise_floor!=null?own.noise_floor+' dBm':null],['Last signal',own.last_rssi!=null?own.last_rssi+' dBm, SNR '+own.last_snr:null],
       ['Time sending',own.tx_air_secs!=null?lasting(own.tx_air_secs):null],['Time receiving',own.rx_air_secs!=null?lasting(own.rx_air_secs):null],['Packets heard',own.recv!=null?num(own.recv):null],['Packets sent',own.sent!=null?num(own.sent):null],['Bad packets',own.recv_errors!=null?num(own.recv_errors):null],['Waiting to send',own.queue_len??null],
@@ -352,7 +390,7 @@ function drawTele(){const box=$('#tele');if(teleFor==null){box.hidden=true;retur
     else if(asking==teleFor)out.push(el('p',null,'Asking over the mesh. This can take up to a minute...'));
     else{if(relay){const i=el('input');i.type='password';i.placeholder='password, if it has one';i.maxLength=15;i.autocomplete='off';i.value=pass;i.setAttribute('aria-label','Password, if it has one');i.onkeydown=e=>{if(e.key=='Enter')b.click()};out.push(i)}
       const b=el('button','btn','Request telemetry');b.disabled=!!asking;b.onclick=()=>{const i=box.querySelector('input');post({t:'telemetry',key:teleFor,password:i?i.value:''});if(i)i.value=''};out.push(b,el('p',null,relay?'Each request uses shared airtime. Many repeaters only answer with a password. It is not saved.':'Each request uses shared airtime. They only answer if they allow it.'))}}
-  box.replaceChildren(...out);if(focused){const i=box.querySelector('input');if(i)i.focus()}}
+  const at=box.scrollTop;box.replaceChildren(...out);box.scrollTop=at;if(teleFor==='')drawFall();if(focused){const i=box.querySelector('input');if(i)i.focus()}}
 function readout(){const all=Object.values(nodes);
   $('#readout').replaceChildren(...[['Station',me.name||'--'],['Repeaters',all.filter(n=>n.type==2).length],['Contacts',all.filter(n=>n.contact&&n.type==1).length]]
     .map(([l,v])=>{const d=el('div');d.append(el('span','label',l),el('b',null,v));return d}));
@@ -492,11 +530,12 @@ function error(t){const e=$('#err');e.textContent=t;e.style.display='block';setT
 const on={
   all(d){if(build&&d.build!=build)return location.reload();build=d.build;const k=d.kindle,kb=$('#kindle');kb.hidden=!k;if(k)kb.replaceChildren(el('span','label','Phone app and Kindle'),el('b',null,k.ip?'http://'+k.ip+':'+k.port:'Connect this PC to your network'),el('small',null,'PIN '+k.pin));
     viaPC=!PHONE&&d.sound!=null;if(viaPC){sound=d.sound;drawBell()}blocked=d.blocked||[];me=d.me;own=(d.telemetry||{}).own||{};others=(d.telemetry||{}).others||{};asking=(d.telemetry||{}).busy||null;channels=d.channels;msgs=d.messages;nodes={};d.nodes.forEach(n=>{nodes[n.key]=n;drawNode(n)});
-    status(d.status);drawMe();if(!has(me)&&!asked){asked=true;showStation(true)}drawChats();drawList(true);drawPeople();if(inbox)drawInbox();if(lapse)load(false)},
+    status(d.status);drawMe();if(!has(me)&&!asked){asked=true;showStation(true)}drawChats();drawList(true);drawPeople();if(inbox)drawInbox();if(lapse)load(false);if(teleFor===''){getTeleLog();getFall()}},
   status, error,
   sound(v){if(PHONE)return;sound=v;drawBell()},
   me(d){me=d;drawMe();if(!$('#station').hidden)showStation(!(me.own&&!$('#aim').hidden))},
-  own(d){own=d;readout();if(teleFor===''){if(Date.now()-tele4>300000){tele4=Date.now();getTeleLog()}else drawTele()}},
+  heard(p){if(teleFor===''){fall.packets.push(p);drawFall()}},
+  own(d){own=d;readout();if(d.noise_floor!=null&&d.time)fall.noise.push([d.time,d.noise_floor]);if(teleFor===''){if(Date.now()-tele4>300000){tele4=Date.now();getTeleLog()}else drawTele()}},
   tele(d){others=d.others;asking=d.busy;if(teleFor)drawTele()},
   channels(d){channels=d;drawChats();drawList()},
   node(n){const fresh=!nodes[n.key]||nodes[n.key].name!=n.name||nodes[n.key].contact!=n.contact;nodes[n.key]=n;drawNode(n);if(fresh){drawChats();drawPeople();if(teleFor==n.key)drawTele()}},

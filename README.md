@@ -40,6 +40,16 @@ The **Stats** tab charts packets heard and sent, signal, SNR, noise, airtime and
 
 Your own radio is read over Bluetooth once a minute, which uses no airtime. History only builds up while MeshReplay is open. Airtime by packet type and battery percentage are estimates, and older radio firmware may not report everything.
 
+### Watch signals come in
+
+Click **Battery** or **Noise** at the top of the map for the signal waterfall. Every packet your radio hears shows up as a streak: further right is stronger, green to yellow to white is clearer, and longer streaks took more airtime. The orange line is background noise. Switch between the last 5 minutes, 30 minutes and 3 hours, and point at a streak to see which repeater it came from.
+
+![Packets glowing green and yellow on the signal waterfall, with an orange line for background noise](docs/waterfall.jpg)
+
+It's handy for finding the best spot for a radio or comparing antennas. It only shows the channel your radio is tuned to, so it isn't a full spectrum analyser. LoRa can read signals below the noise, so streaks to the left of the line are normal.
+
+### Check another radio
+
 To check another radio, open **Contacts**, press **Telemetry** next to it, then **Request telemetry**. It has to be in your contacts, and many won't answer: repeaters often need a password, and people have to allow it. Requests use shared airtime, so MeshReplay only sends one when you ask.
 
 ### Channels and direct messages
@@ -107,7 +117,7 @@ Your name comes from your radio. You can change it here or later under **Contact
 
 ## Android app
 
-Use MeshReplay from your phone while the radio stays connected to your PC: messages, contacts, the map, the time-lapse and stats.
+Use MeshReplay from your phone while the radio stays connected to your PC: messages, contacts, the map, the time-lapse, stats and the signal waterfall.
 
 ![Messages, a signal path and the time-lapse on a phone](docs/phone.jpg)
 
@@ -151,7 +161,7 @@ There's no account and no tracking. These stay in the MeshReplay folder on your 
 | File | What's in it |
 |---|---|
 | `history.json` | Messages and contacts |
-| `packets.jsonl` | Every packet heard, for the time-lapse and stats |
+| `packets.jsonl` | Every packet heard, for the time-lapse, stats and signal waterfall |
 | `telemetry.jsonl` | Your radio's battery, noise and airtime readings, for the last month |
 | `station.json` | Your location, if you set one |
 | `blocked.json` | People you've blocked |
