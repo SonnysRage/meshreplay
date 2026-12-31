@@ -56,6 +56,8 @@ To check another radio, open **Contacts**, press **Telemetry** next to it, then 
 
 Read and reply to channels and people in one window. Your own messages show how many repeats were heard, or when a direct message was delivered. Right-click a message to reply, copy it or see its details.
 
+If no repeater was heard, or a direct message wasn't delivered, right-click your message and choose **Send again**. On a phone, press and hold it. Within an hour it goes out as the same message, so people who already have it shouldn't see it twice. Your radio can miss a repeat, so "no repeats heard" doesn't always mean it wasn't passed on.
+
 Channel and direct messages have different sounds. Click the bell to choose **All messages**, **Direct messages only** or **Off**.
 
 ![A direct message conversation with its signal path](docs/direct.jpg)

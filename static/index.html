@@ -489,8 +489,8 @@ function drawPeople(){if(!book)return;const all=Object.values(nodes).filter(n=>!
     ...(blocked.length?[el('h3',null,'Blocked ('+blocked.length+')'),...blocked.map(b=>{const d=el('div','person'),t=el('span',null,b.name||b.key.slice(0,12)),x=el('button','btn','Unblock');
       t.append(el('small',null,'Messages hidden'));x.onclick=()=>post({t:'block',on:false,name:b.name,key:b.key});d.append(t,x);return d})]:[]))}
 function summary(m){
-  if(m.mine){if(m.state=='delivered')return 'Delivered';
-    return m.chat.startsWith('ch:')?(m.repeats.length?'Heard '+m.repeats.length+' repeat'+(m.repeats.length>1?'s':''):'Sent, no repeats heard yet'):'Sent'}
+  if(m.mine){if(m.state=='delivered')return 'Delivered';const sent=m.again?'Sent again '+new Date(m.again*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Sent';
+    return m.chat.startsWith('ch:')?(m.repeats.length?'Heard '+m.repeats.length+' repeat'+(m.repeats.length>1?'s':''):sent+', no repeats heard yet'):sent}
   if(m.hops===0)return 'Heard directly';
   if(m.hops==null)return 'Came by a set route';
   return m.hops+' hop'+(m.hops>1?'s':'')+(m.snr!=null?' · SNR '+m.snr:'')}
@@ -609,6 +609,7 @@ function menu(m,x,y){const item=(label,fn,off)=>{const b=el('button',null,label)
   items.push(item('Reply',()=>{closeMenu();const t=$('#text');if(m.chat.startsWith('ch:')&&!m.mine){t.value='@['+m.sender+'] '+t.value}t.focus();t.dispatchEvent(new Event('input'))}));
   if(m.chat.startsWith('ch:')&&!m.mine)items.push(item(who?'Message directly':'Message directly (not heard yet)',()=>{closeMenu();
     if(!who.contact)post({t:'add',key:who.key});opened.add(who.key);pick('dm:'+who.key);$('#text').focus()},!who));
+  if(m.mine&&!m.repeats.length&&m.state!='delivered')items.unshift(item('Send again',()=>{closeMenu();post({t:'resend',id:m.id})}));
   items.push(item('Details',()=>{details(m);place(x,y)}));
   items.push(item('Show path on map',()=>{closeMenu();view(m)}));
   items.push(item('Copy text',()=>{closeMenu();copy(m.text)}));

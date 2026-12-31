@@ -373,7 +373,7 @@ class Hub:
             res = await self.mc.commands.send_msg(target, text, stamp)
         if res.type == EventType.ERROR:
             return await self.push("error", "The radio would not send that message.")
-        m = await self.add_message(chat=chat, sender=self.me["name"], text=text, mine=True, state="sent")
+        m = await self.add_message(chat=chat, sender=self.me["name"], text=text, mine=True, state="sent", stamp=stamp)
         if kind == "ch":
             self.pending.append({"at": time.time(), "stamp": stamp, "wire": f"{self.me['name']}: {text}", "msg": m})
         else:
@@ -381,6 +381,47 @@ class Hub:
             if code:
                 self.acks[code.hex() if isinstance(code, bytes) else code] = m
         return m
+
+    async def resend(self, number):
+        """Send one of our own messages again, when no repeater was heard or it was not delivered."""
+        m = next((x for x in self.messages if x["id"] == number and x["mine"]), None)
+        if not m:
+            return await self.push("error", "That message is no longer here.")
+        if m["repeats"] or m.get("state") == "delivered":
+            return await self.push("error", "That message already got through.")
+        if not self.mc:
+            return await self.push("error", "The radio is not connected.")
+        now = time.time()
+        left = 10 - (now - m.get("again", m["time"]))
+        if left > 0:
+            return await self.push("error", f"Give it {int(left) + 1} more seconds first, in case a repeat is on its way.")
+        from meshcore import EventType
+        kind, _, target = m["chat"].partition(":")
+        # The same time stamp makes it the same message, so anyone who did get it the first time will not see it twice.
+        # Not after an hour, or from a different radio: then it goes as a new one.
+        stamp, tries = m.get("stamp"), m.get("tries", 0) + 1
+        if not stamp or now - stamp > 3600 or m["sender"] != self.me["name"]:
+            stamp = int(now)
+        old = m.get("again")
+        m["again"] = int(now)               # set first, so a double tap cannot send it twice
+        if kind == "ch":
+            res = await self.mc.commands.send_chan_msg(int(target), m["text"], stamp)
+        else:
+            if len(target) == 64:           # the saved route may be what failed, so let every repeater try
+                await self.mc.commands.reset_path(target)
+            res = await self.mc.commands.send_msg(target, m["text"], stamp, attempt=tries % 4)
+        if res.type == EventType.ERROR:
+            m.pop("again") if old is None else m.update(again=old)
+            return await self.push("error", "The radio would not send that message.")
+        m.update(stamp=stamp, tries=tries, sender=self.me["name"])
+        if kind == "ch":
+            self.pending = [x for x in self.pending if x["msg"] is not m]
+            self.pending.append({"at": now, "stamp": stamp, "wire": f"{self.me['name']}: {m['text']}", "msg": m})
+        else:
+            code = res.payload.get("expected_ack")
+            if code:
+                self.acks[code.hex() if isinstance(code, bytes) else code] = m
+        await self.changed(m)
 
     # ---------- contacts ----------
     async def refresh_contacts(self):
@@ -575,6 +616,8 @@ def make_app(hub):
                     d = json.loads(msg.data)
                     if d["t"] == "send":
                         await hub.send(d["chat"], d["text"])
+                    elif d["t"] == "resend":
+                        await hub.resend(d.get("id"))
                     elif d["t"] == "add":
                         await hub.add_contact(d.get("key", ""), d.get("link", ""))
                     elif d["t"] == "remove":
